@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,50 +8,95 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send } from "lucide-react";
+import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
+import { newsApi, News as NewsType } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const News = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [news, setNews] = useState<NewsType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  // Mock news data
-  const newsItems = [
-    {
-      id: 1,
-      title: "Bridge Platform Major Update Released",
-      content: "We're excited to announce the latest update to our platform with new features...",
-      status: "published",
-      publishedAt: "2024-01-15T10:00:00Z",
-      createdBy: "admin",
-      createdAt: "2024-01-15T09:00:00Z"
-    },
-    {
-      id: 2,
-      title: "Monthly Community Newsletter",
-      content: "This month's highlights include community achievements and upcoming events...",
-      status: "draft",
-      publishedAt: null,
-      createdBy: "editor",
-      createdAt: "2024-01-14T14:30:00Z"
-    },
-    {
-      id: 3,
-      title: "Security Enhancement Notice",
-      content: "We've implemented new security measures to protect your data...",
-      status: "archived",
-      publishedAt: "2024-01-10T12:00:00Z",
-      createdBy: "admin",
-      createdAt: "2024-01-10T11:00:00Z"
+  // Fetch news
+  const fetchNews = async () => {
+    setIsLoading(true);
+    try {
+      const params = {
+        ...(searchTerm && { search: searchTerm }),
+        ...(statusFilter !== "all" && { status: statusFilter })
+      };
+      
+      const response = await newsApi.getAll(params);
+      setNews(response.news);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch news",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
 
-  const filteredNews = newsItems.filter(news => {
-    const matchesSearch = news.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      news.content.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || news.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  useEffect(() => {
+    fetchNews();
+  }, [searchTerm, statusFilter]);
+
+  const handleCreateNews = async (newsData: Partial<NewsType>) => {
+    try {
+      await newsApi.create(newsData);
+      toast({
+        title: "Success",
+        description: "News article created successfully",
+      });
+      setIsCreateModalOpen(false);
+      fetchNews();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create news",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePublishNews = async (id: number) => {
+    try {
+      await newsApi.publish(id);
+      toast({
+        title: "Success",
+        description: "News article published successfully",
+      });
+      fetchNews();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to publish news",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteNews = async (id: number) => {
+    try {
+      await newsApi.delete(id);
+      toast({
+        title: "Success",
+        description: "News article deleted successfully",
+      });
+      fetchNews();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete news",
+        variant: "destructive",
+      });
+    }
+  };
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -89,40 +134,55 @@ const News = () => {
             <DialogHeader>
               <DialogTitle>Create News Article</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
-                <Input id="title" placeholder="Enter news title..." />
+              <div className="grid gap-4 py-4">
+                <form id="create-news-form">
+                  <div className="space-y-2">
+                    <Label htmlFor="newsTitle">Title</Label>
+                    <Input id="newsTitle" name="title" placeholder="Enter news title..." required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newsContent">Content</Label>
+                    <Textarea 
+                      id="newsContent" 
+                      name="content"
+                      placeholder="Write your news content..." 
+                      className="min-h-[120px]"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newsStatus">Status</Label>
+                    <Select name="status" defaultValue="draft">
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="published">Published</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </form>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="content">Content</Label>
-                <Textarea 
-                  id="content" 
-                  placeholder="Write your news content..." 
-                  className="min-h-[120px]"
-                />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  className="bg-primary hover:bg-primary-dark"
+                  onClick={() => {
+                    const formData = new FormData(document.getElementById('create-news-form') as HTMLFormElement);
+                    const newsData = {
+                      title: formData.get('title') as string,
+                      content: formData.get('content') as string,
+                      status: formData.get('status') as "draft" | "published"
+                    };
+                    handleCreateNews(newsData);
+                  }}
+                >
+                  Create News
+                </Button>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <Select defaultValue="draft">
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button className="bg-primary hover:bg-primary-dark">
-                Create News
-              </Button>
-            </div>
           </DialogContent>
         </Dialog>
       </div>
@@ -163,63 +223,80 @@ const News = () => {
       {/* News Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>News Articles ({filteredNews.length})</CardTitle>
+          <CardTitle>News Articles ({news.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead>Created At</TableHead>
-                  <TableHead>Published At</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredNews.map((news) => (
-                  <TableRow key={news.id}>
-                    <TableCell>
-                      <div className="max-w-xs">
-                        <p className="font-medium truncate">{news.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {news.content}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusBadgeColor(news.status)}>
-                        {news.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{news.createdBy}</TableCell>
-                    <TableCell>{formatDate(news.createdAt)}</TableCell>
-                    <TableCell>{formatDate(news.publishedAt)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        {news.status === "draft" && (
-                          <Button variant="ghost" size="sm" className="text-green-600">
-                            <Send className="h-4 w-4" />
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="sm" className="text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2 text-muted-foreground">Loading news...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Created By</TableHead>
+                    <TableHead>Created At</TableHead>
+                    <TableHead>Published At</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {news.map((newsItem) => (
+                    <TableRow key={newsItem.id}>
+                      <TableCell>
+                        <div className="max-w-xs">
+                          <p className="font-medium truncate">{newsItem.title}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {newsItem.content}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusBadgeColor(newsItem.status)}>
+                          {newsItem.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{newsItem.created_by}</TableCell>
+                      <TableCell>{formatDate(newsItem.createdAt)}</TableCell>
+                      <TableCell>{formatDate(newsItem.published_at)}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          {newsItem.status === "draft" && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="text-green-600"
+                              onClick={() => handlePublishNews(newsItem.id)}
+                            >
+                              <Send className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive"
+                            onClick={() => handleDeleteNews(newsItem.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

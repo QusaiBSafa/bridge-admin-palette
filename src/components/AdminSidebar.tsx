@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Sidebar,
   SidebarContent,
@@ -37,11 +38,12 @@ const sidebarItems = [
 
 const profileItems = [
   { title: "Profile", url: "/admin/profile", icon: User },
-  { title: "Logout", url: "/admin/login", icon: LogOut },
+  { title: "Logout", url: "/", icon: LogOut, isLogout: true },
 ];
 
 export function AdminSidebar() {
   const { state } = useSidebar();
+  const { logout } = useAuth();
   const location = useLocation();
   const currentPath = location.pathname;
   const collapsed = state === "collapsed";
@@ -49,6 +51,12 @@ export function AdminSidebar() {
   const isActive = (path: string) => currentPath === path;
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/50";
+
+  const handleItemClick = (item: any) => {
+    if (item.isLogout) {
+      logout();
+    }
+  };
 
   return (
     <Sidebar className={collapsed ? "w-14" : "w-64"} collapsible="icon">
@@ -99,11 +107,21 @@ export function AdminSidebar() {
               <SidebarMenu>
                 {profileItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild>
-                      <NavLink to={item.url} className={getNavCls}>
-                        <item.icon className="h-4 w-4 flex-shrink-0" />
-                        {!collapsed && <span className="ml-2">{item.title}</span>}
-                      </NavLink>
+                    <SidebarMenuButton asChild={!item.isLogout}>
+                      {item.isLogout ? (
+                        <div 
+                          className={`flex items-center px-3 py-2 cursor-pointer ${getNavCls({ isActive: false })}`}
+                          onClick={() => handleItemClick(item)}
+                        >
+                          <item.icon className="h-4 w-4 flex-shrink-0" />
+                          {!collapsed && <span className="ml-2">{item.title}</span>}
+                        </div>
+                      ) : (
+                        <NavLink to={item.url} className={getNavCls}>
+                          <item.icon className="h-4 w-4 flex-shrink-0" />
+                          {!collapsed && <span className="ml-2">{item.title}</span>}
+                        </NavLink>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}

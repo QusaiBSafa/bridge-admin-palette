@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,60 +8,106 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Users as UsersIcon, Plus, Search, Edit, Trash2, Filter, Download } from "lucide-react";
+import { Users as UsersIcon, Plus, Search, Edit, Trash2, Filter, Download, Loader2 } from "lucide-react";
+import { usersApi, User } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Users = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-  // Mock user data
-  const users = [
-    {
-      id: 1,
-      firstName: "John",
-      lastName: "Doe",
-      email: "john.doe@example.com",
-      role: "User",
-      active: true,
-      emailVerified: true,
-      kycVerified: false,
-      country: "USA",
-      createdAt: "2024-01-15"
-    },
-    {
-      id: 2,
-      firstName: "Jane",
-      lastName: "Smith",
-      email: "jane.smith@example.com",
-      role: "Moderator",
-      active: true,
-      emailVerified: true,
-      kycVerified: true,
-      country: "Canada",
-      createdAt: "2024-01-14"
-    },
-    {
-      id: 3,
-      firstName: "Bob",
-      lastName: "Johnson",
-      email: "bob.johnson@example.com",
-      role: "Publisher",
-      active: false,
-      emailVerified: false,
-      kycVerified: false,
-      country: "UK",
-      createdAt: "2024-01-13"
-    }
-  ];
-
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = `${user.firstName} ${user.lastName} ${user.email}`.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || 
-      (statusFilter === "active" && user.active) || 
-      (statusFilter === "inactive" && !user.active);
-    return matchesSearch && matchesStatus;
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0
   });
+  const { toast } = useToast();
+
+  // Fetch users
+  const fetchUsers = async () => {
+    setIsLoading(true);
+    try {
+      const params = {
+        page: pagination.page,
+        limit: pagination.limit,
+        ...(searchTerm && { search: searchTerm }),
+        ...(statusFilter !== "all" && { role: statusFilter })
+      };
+      
+      const response = await usersApi.getAll(params);
+      setUsers(response.users);
+      setPagination(prev => ({
+        ...prev,
+        total: response.total
+      }));
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch users",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, [pagination.page, searchTerm, statusFilter]);
+
+  const handleCreateUser = async (userData: Partial<User>) => {
+    try {
+      await usersApi.create(userData);
+      toast({
+        title: "Success",
+        description: "User created successfully",
+      });
+      setIsCreateModalOpen(false);
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error", 
+        description: error.message || "Failed to create user",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleToggleUserStatus = async (userId: number) => {
+    try {
+      await usersApi.toggleStatus(userId);
+      toast({
+        title: "Success",
+        description: "User status updated successfully",
+      });
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user status",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteUser = async (userId: number) => {
+    try {
+      await usersApi.delete(userId);
+      toast({
+        title: "Success",
+        description: "User deleted successfully",
+      });
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete user",
+        variant: "destructive",
+      });
+    }
+  };
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
@@ -101,49 +147,65 @@ const Users = () => {
                 <DialogTitle>Create New User</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name</Label>
-                    <Input id="firstName" placeholder="John" />
+                <form id="create-user-form">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">First Name</Label>
+                      <Input id="firstName" name="firstName" placeholder="John" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last Name</Label>
+                      <Input id="lastName" name="lastName" placeholder="Doe" required />
+                    </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name</Label>
-                    <Input id="lastName" placeholder="Doe" />
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" name="email" type="email" placeholder="john.doe@example.com" required />
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="john.doe@example.com" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="role">Role</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="User">User</SelectItem>
-                      <SelectItem value="Moderator">Moderator</SelectItem>
-                      <SelectItem value="Publisher">Publisher</SelectItem>
-                      <SelectItem value="Analyst">Analyst</SelectItem>
-                      <SelectItem value="Admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="country">Country</Label>
-                  <Input id="country" placeholder="USA" />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Switch id="active" />
-                  <Label htmlFor="active">Active Status</Label>
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Select name="role" required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="User">User</SelectItem>
+                        <SelectItem value="Moderator">Moderator</SelectItem>
+                        <SelectItem value="Publisher">Publisher</SelectItem>
+                        <SelectItem value="Analyst">Analyst</SelectItem>
+                        <SelectItem value="Admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country</Label>
+                    <Input id="country" name="country" placeholder="USA" />
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch id="active" name="active" defaultChecked />
+                    <Label htmlFor="active">Active Status</Label>
+                  </div>
+                </form>
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button className="bg-primary hover:bg-primary-dark">
+                <Button 
+                  className="bg-primary hover:bg-primary-dark"
+                  onClick={() => {
+                    const formData = new FormData(document.getElementById('create-user-form') as HTMLFormElement);
+                    const userData = {
+                      firstName: formData.get('firstName') as string,
+                      lastName: formData.get('lastName') as string,
+                      email: formData.get('email') as string,
+                      role: formData.get('role') as "Owner" | "Admin" | "Publisher" | "Moderator" | "Analyst" | "User",
+                      country: formData.get('country') as string,
+                      active: formData.get('active') === 'on'
+                    };
+                    handleCreateUser(userData);
+                  }}
+                >
                   Create User
                 </Button>
               </div>
@@ -187,67 +249,83 @@ const Users = () => {
       {/* Users Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Users ({filteredUsers.length})</CardTitle>
+          <CardTitle>Users ({users.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Country</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Verified</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUsers.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium">
-                      {user.firstName} {user.lastName}
-                    </TableCell>
-                    <TableCell>{user.email}</TableCell>
-                    <TableCell>
-                      <Badge className={getRoleBadgeColor(user.role)}>
-                        {user.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{user.country}</TableCell>
-                    <TableCell>
-                      <Badge variant={user.active ? "default" : "secondary"}>
-                        {user.active ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Badge variant={user.emailVerified ? "default" : "secondary"} className="text-xs">
-                          Email
-                        </Badge>
-                        <Badge variant={user.kycVerified ? "default" : "secondary"} className="text-xs">
-                          KYC
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell>{user.createdAt}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" className="text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2 text-muted-foreground">Loading users...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Country</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Verified</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {users.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell className="font-medium">
+                        {user.firstName} {user.lastName}
+                      </TableCell>
+                      <TableCell>{user.email}</TableCell>
+                      <TableCell>
+                        <Badge className={getRoleBadgeColor(user.role)}>
+                          {user.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{user.country || "—"}</TableCell>
+                      <TableCell>
+                        <Badge variant={user.active ? "default" : "secondary"}>
+                          {user.active ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Badge variant={user.email_verified ? "default" : "secondary"} className="text-xs">
+                            Email
+                          </Badge>
+                          <Badge variant={user.kyc_verified ? "default" : "secondary"} className="text-xs">
+                            KYC
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleToggleUserStatus(user.id)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive"
+                            onClick={() => handleDeleteUser(user.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

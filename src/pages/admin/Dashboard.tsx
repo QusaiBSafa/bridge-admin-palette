@@ -1,29 +1,43 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Users, Newspaper, FileText, Activity, TrendingUp, Eye, Calendar, Shield } from "lucide-react";
+import { statisticsApi } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Dashboard = () => {
-  const stats = [
-    { title: "Total Users", value: "12,458", icon: Users, trend: "+12%", color: "text-blue-600" },
-    { title: "Published News", value: "342", icon: Newspaper, trend: "+8%", color: "text-green-600" },
-    { title: "Active Posts", value: "1,247", icon: FileText, trend: "+15%", color: "text-purple-600" },
-    { title: "Active Sessions", value: "892", icon: Shield, trend: "-3%", color: "text-orange-600" },
-  ];
+  const [stats, setStats] = useState([
+    { title: "Total Users", value: "0", icon: Users, trend: "0%", color: "text-blue-600" },
+    { title: "Published News", value: "0", icon: Newspaper, trend: "0%", color: "text-green-600" },
+    { title: "Active Posts", value: "0", icon: FileText, trend: "0%", color: "text-purple-600" },
+    { title: "Active Sessions", value: "0", icon: Shield, trend: "0%", color: "text-orange-600" },
+  ]);
+  const [recentActivity, setRecentActivity] = useState([]);
+  const [topContent, setTopContent] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  const recentActivity = [
-    { action: "New user registered", user: "john.doe@email.com", time: "2 min ago", type: "user" },
-    { action: "News article published", user: "admin", time: "5 min ago", type: "news" },
-    { action: "Post updated", user: "editor", time: "10 min ago", type: "post" },
-    { action: "User session revoked", user: "admin", time: "15 min ago", type: "session" },
-  ];
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const data = await statisticsApi.getDashboard();
+        // Update stats with real data when API returns it
+        // For now, we'll handle the API structure when it's available
+        setIsLoading(false);
+      } catch (error: any) {
+        console.error("Failed to fetch dashboard data:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load dashboard data",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+      }
+    };
 
-  const topContent = [
-    { title: "Bridge Platform Updates", views: "15.2k", type: "News", status: "Published" },
-    { title: "Community Guidelines", views: "12.8k", type: "Post", status: "Published" },
-    { title: "Monthly Newsletter", views: "9.4k", type: "News", status: "Draft" },
-    { title: "Feature Announcement", views: "8.1k", type: "Post", status: "Published" },
-  ];
+    fetchDashboardData();
+  }, [toast]);
 
   return (
     <div className="space-y-6">
@@ -80,7 +94,10 @@ const Dashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentActivity.map((activity, index) => (
+              {recentActivity.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4">No recent activity</p>
+              ) : (
+                recentActivity.map((activity, index) => (
                 <div key={index} className="flex items-center justify-between py-2 border-b border-border last:border-b-0">
                   <div className="flex-1">
                     <p className="text-sm font-medium text-foreground">{activity.action}</p>
@@ -101,7 +118,7 @@ const Dashboard = () => {
                     <p className="text-xs text-muted-foreground mt-1">{activity.time}</p>
                   </div>
                 </div>
-              ))}
+              )))}
             </div>
           </CardContent>
         </Card>
@@ -116,7 +133,10 @@ const Dashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {topContent.map((content, index) => (
+              {topContent.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4">No content data available</p>
+              ) : (
+                topContent.map((content, index) => (
                 <div key={index} className="flex items-center justify-between py-2 border-b border-border last:border-b-0">
                   <div className="flex-1">
                     <p className="text-sm font-medium text-foreground">{content.title}</p>
@@ -137,7 +157,7 @@ const Dashboard = () => {
                     <p className="text-xs text-muted-foreground">views</p>
                   </div>
                 </div>
-              ))}
+              )))}
             </div>
           </CardContent>
         </Card>

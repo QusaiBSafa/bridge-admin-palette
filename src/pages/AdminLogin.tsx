@@ -22,18 +22,24 @@ const AdminLogin = () => {
     setIsLoading(true);
     setError("");
 
-    // Mock login for UI demo
-    if (email === "admin@bridge.com" && password === "admin123") {
+    try {
+      const { authApi, setAuthToken } = await import("@/lib/api");
+      
+      const response = await authApi.login({ email, password });
+      
+      setAuthToken(response.token);
+      
       toast({
         title: "Login Successful",
-        description: "Welcome to Bridge Admin Portal",
+        description: `Welcome back, ${response.user.firstName}!`,
       });
+      
       navigate("/admin/dashboard");
-    } else {
-      setError("Invalid credentials. Use admin@bridge.com / admin123 for demo");
+    } catch (error: any) {
+      setError(error.message || "Login failed. Please check your credentials.");
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   return (
@@ -67,15 +73,15 @@ const AdminLogin = () => {
               
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="admin@bridge.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="border-primary/20 focus:border-primary"
-                />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="border-primary/20 focus:border-primary"
+                  />
               </div>
 
               <div className="space-y-2">
@@ -117,16 +123,6 @@ const AdminLogin = () => {
           </CardContent>
         </Card>
 
-        {/* Demo Credentials */}
-        <Card className="mt-4 border-primary/10">
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground text-center mb-2">Demo Credentials:</p>
-            <p className="text-xs text-center text-muted-foreground">
-              Email: admin@bridge.com<br />
-              Password: admin123
-            </p>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

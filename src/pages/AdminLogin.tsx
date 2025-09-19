@@ -27,11 +27,11 @@ const AdminLogin = () => {
       
       const response = await authApi.login({ email, password });
       
-      setAuthToken(response.token);
+      setAuthToken(response.data.token);
       
       toast({
         title: "Login Successful",
-        description: `Welcome back, ${response.user.firstName}!`,
+        description: `Welcome back, ${response.data.user.firstName}!`,
       });
       
       navigate("/admin/dashboard");

@@ -16,6 +16,8 @@ const Users = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pagination, setPagination] = useState({
@@ -84,6 +86,32 @@ const Users = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const handleEditUser = async (userData: Partial<User>) => {
+    if (!selectedUser) return;
+    
+    try {
+      await usersApi.update(selectedUser.id, userData);
+      toast({
+        title: "Success",
+        description: "User updated successfully",
+      });
+      setIsEditModalOpen(false);
+      setSelectedUser(null);
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOpenEditModal = (user: User) => {
+    setSelectedUser(user);
+    setIsEditModalOpen(true);
   };
 
   const handleToggleUserStatus = async (userId: number) => {
@@ -317,7 +345,7 @@ const Users = () => {
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleToggleUserStatus(user.id)}
+                            onClick={() => handleOpenEditModal(user)}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -345,6 +373,140 @@ const Users = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit User Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <form id="edit-user-form">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editFirstName">First Name</Label>
+                  <Input 
+                    id="editFirstName" 
+                    name="firstName" 
+                    defaultValue={selectedUser?.firstName || ""} 
+                    required 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editLastName">Last Name</Label>
+                  <Input 
+                    id="editLastName" 
+                    name="lastName" 
+                    defaultValue={selectedUser?.lastName || ""} 
+                    required 
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editEmail">Email</Label>
+                <Input 
+                  id="editEmail" 
+                  name="email" 
+                  type="email" 
+                  defaultValue={selectedUser?.email || ""} 
+                  required 
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editMobile">Mobile Number</Label>
+                  <Input 
+                    id="editMobile" 
+                    name="mobile_number" 
+                    defaultValue={selectedUser?.mobile_number || ""} 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editCountry">Country</Label>
+                  <Input 
+                    id="editCountry" 
+                    name="country" 
+                    defaultValue={selectedUser?.country || ""} 
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editRole">Role</Label>
+                  <Select name="role" defaultValue={selectedUser?.role || "User"}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="User">User</SelectItem>
+                      <SelectItem value="Admin">Admin</SelectItem>
+                      <SelectItem value="Owner">Owner</SelectItem>
+                      <SelectItem value="Publisher">Publisher</SelectItem>
+                      <SelectItem value="Moderator">Moderator</SelectItem>
+                      <SelectItem value="Analyst">Analyst</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editActive">Status</Label>
+                  <Select name="active" defaultValue={selectedUser?.active ? "true" : "false"}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="true">Active</SelectItem>
+                      <SelectItem value="false">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center space-x-2">
+                  <Switch 
+                    id="editEmailVerified" 
+                    name="email_verified"
+                    defaultChecked={selectedUser?.email_verified || false}
+                  />
+                  <Label htmlFor="editEmailVerified">Email Verified</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch 
+                    id="editKycVerified" 
+                    name="kyc_verified"
+                    defaultChecked={selectedUser?.kyc_verified || false}
+                  />
+                  <Label htmlFor="editKycVerified">KYC Verified</Label>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              className="bg-primary hover:bg-primary-dark"
+              onClick={() => {
+                const formData = new FormData(document.getElementById('edit-user-form') as HTMLFormElement);
+                const userData = {
+                  firstName: formData.get('firstName') as string,
+                  lastName: formData.get('lastName') as string,
+                  email: formData.get('email') as string,
+                  mobile_number: formData.get('mobile_number') as string,
+                  country: formData.get('country') as string,
+                  role: formData.get('role') as User['role'],
+                  active: formData.get('active') === 'true',
+                  email_verified: (document.getElementById('editEmailVerified') as HTMLInputElement)?.checked || false,
+                  kyc_verified: (document.getElementById('editKycVerified') as HTMLInputElement)?.checked || false
+                };
+                handleEditUser(userData);
+              }}
+            >
+              Update User
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

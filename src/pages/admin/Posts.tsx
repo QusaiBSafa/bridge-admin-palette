@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,52 +8,106 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Plus, Search, Edit, Trash2, Eye, Send } from "lucide-react";
+import { FileText, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
+import { postsApi, Post as PostType } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Posts = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [posts, setPosts] = useState<PostType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  // Mock posts data
-  const posts = [
-    {
-      id: 1,
-      title: "Community Guidelines and Best Practices",
-      content: "Welcome to our community! Here are the essential guidelines to follow...",
-      status: "published",
-      publishedAt: "2024-01-15T08:00:00Z",
-      createdBy: "moderator",
-      createdAt: "2024-01-15T07:30:00Z"
-    },
-    {
-      id: 2,
-      title: "How to Get Started with Bridge Platform",
-      content: "This comprehensive guide will help you navigate through our platform...",
-      status: "draft",
-      publishedAt: null,
-      createdBy: "publisher",
-      createdAt: "2024-01-14T16:20:00Z"
-    },
-    {
-      id: 3,
-      title: "Weekly Feature Spotlight",
-      content: "This week we're highlighting the powerful analytics dashboard...",
-      status: "published",
-      publishedAt: "2024-01-12T14:00:00Z",
-      createdBy: "admin",
-      createdAt: "2024-01-12T13:00:00Z"
-    },
-    {
-      id: 4,
-      title: "Privacy Policy Update Notice",
-      content: "We've updated our privacy policy to better serve you...",
-      status: "archived",
-      publishedAt: "2024-01-08T10:00:00Z",
-      createdBy: "admin",
-      createdAt: "2024-01-08T09:00:00Z"
+  // Fetch posts
+  const fetchPosts = async () => {
+    setIsLoading(true);
+    try {
+      const params = {
+        ...(searchTerm && { search: searchTerm }),
+        ...(statusFilter !== "all" && { status: statusFilter })
+      };
+      
+      console.log("Fetching posts with params:", params);
+      const response = await postsApi.getAll(params);
+      console.log("Posts API response:", response);
+      
+      // Handle the correct API response structure
+      if (response && response.data && Array.isArray(response.data.items)) {
+        setPosts(response.data.items);
+      } else {
+        console.error("Unexpected posts API response structure:", response);
+        setPosts([]); // Fallback to empty array
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch posts:", error);
+      setPosts([]); // Ensure posts is never undefined
+      toast({
+        title: "Error",
+        description: "Failed to fetch posts",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
+
+  useEffect(() => {
+    fetchPosts();
+  }, [searchTerm, statusFilter]);
+
+  const handleCreatePost = async (postData: Partial<PostType>) => {
+    try {
+      await postsApi.create(postData);
+      toast({
+        title: "Success",
+        description: "Post created successfully",
+      });
+      setIsCreateModalOpen(false);
+      fetchPosts();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create post",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePublishPost = async (id: number) => {
+    try {
+      await postsApi.publish(id);
+      toast({
+        title: "Success",
+        description: "Post published successfully",
+      });
+      fetchPosts();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to publish post",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeletePost = async (id: number) => {
+    try {
+      await postsApi.delete(id);
+      toast({
+        title: "Success",
+        description: "Post deleted successfully",
+      });
+      fetchPosts();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete post",
+        variant: "destructive",
+      });
+    }
+  };
 
   const filteredPosts = posts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -98,40 +152,55 @@ const Posts = () => {
             <DialogHeader>
               <DialogTitle>Create New Post</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="postTitle">Title</Label>
-                <Input id="postTitle" placeholder="Enter post title..." />
+              <div className="grid gap-4 py-4">
+                <form id="create-post-form">
+                  <div className="space-y-2">
+                    <Label htmlFor="postTitle">Title</Label>
+                    <Input id="postTitle" name="title" placeholder="Enter post title..." required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="postContent">Content</Label>
+                    <Textarea 
+                      id="postContent" 
+                      name="content"
+                      placeholder="Write your post content..." 
+                      className="min-h-[120px]"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="postStatus">Status</Label>
+                    <Select name="status" defaultValue="draft">
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="published">Published</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </form>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="postContent">Content</Label>
-                <Textarea 
-                  id="postContent" 
-                  placeholder="Write your post content..." 
-                  className="min-h-[120px]"
-                />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  className="bg-primary hover:bg-primary-dark"
+                  onClick={() => {
+                    const formData = new FormData(document.getElementById('create-post-form') as HTMLFormElement);
+                    const postData = {
+                      title: formData.get('title') as string,
+                      content: formData.get('content') as string,
+                      status: formData.get('status') as "draft" | "published"
+                    };
+                    handleCreatePost(postData);
+                  }}
+                >
+                  Create Post
+                </Button>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="postStatus">Status</Label>
-                <Select defaultValue="draft">
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button className="bg-primary hover:bg-primary-dark">
-                Create Post
-              </Button>
-            </div>
           </DialogContent>
         </Dialog>
       </div>
@@ -172,63 +241,86 @@ const Posts = () => {
       {/* Posts Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Posts ({filteredPosts.length})</CardTitle>
+          <CardTitle>Posts ({posts?.length || 0})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created By</TableHead>
-                  <TableHead>Created At</TableHead>
-                  <TableHead>Published At</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPosts.map((post) => (
-                  <TableRow key={post.id}>
-                    <TableCell>
-                      <div className="max-w-xs">
-                        <p className="font-medium truncate">{post.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {post.content}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusBadgeColor(post.status)}>
-                        {post.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{post.createdBy}</TableCell>
-                    <TableCell>{formatDate(post.createdAt)}</TableCell>
-                    <TableCell>{formatDate(post.publishedAt)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        {post.status === "draft" && (
-                          <Button variant="ghost" size="sm" className="text-green-600">
-                            <Send className="h-4 w-4" />
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="sm" className="text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2 text-muted-foreground">Loading posts...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Created By</TableHead>
+                    <TableHead>Created At</TableHead>
+                    <TableHead>Published At</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {posts && posts.length > 0 ? posts.map((post) => (
+                    <TableRow key={post.id}>
+                      <TableCell>
+                        <div className="max-w-xs">
+                          <p className="font-medium truncate">{post.title}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {post.content}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusBadgeColor(post.status)}>
+                          {post.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{post.created_by}</TableCell>
+                      <TableCell>{formatDate(post.createdAt)}</TableCell>
+                      <TableCell>{formatDate(post.published_at)}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          {post.status === "draft" && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="text-green-600"
+                              onClick={() => handlePublishPost(post.id)}
+                            >
+                              <Send className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive"
+                            onClick={() => handleDeletePost(post.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8">
+                        {isLoading ? "Loading..." : "No posts found"}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

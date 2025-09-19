@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,77 +6,83 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Search, X, AlertTriangle, Monitor, Smartphone, Tablet } from "lucide-react";
+import { Shield, Search, X, AlertTriangle, Monitor, Smartphone, Tablet, Loader2 } from "lucide-react";
+import { sessionsApi, Session as SessionType } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Sessions = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [sessions, setSessions] = useState<SessionType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  // Mock session data
-  const sessions = [
-    {
-      id: "sess_1",
-      userId: 1,
-      userName: "John Doe",
-      userEmail: "john.doe@example.com",
-      deviceType: "desktop",
-      deviceInfo: "Chrome 120.0 on Windows 11",
-      ipAddress: "192.168.1.100",
-      location: "New York, USA",
-      loginTime: "2024-01-15T09:30:00Z",
-      lastActivity: "2024-01-15T14:20:00Z",
-      status: "active"
-    },
-    {
-      id: "sess_2",
-      userId: 2,
-      userName: "Jane Smith",
-      userEmail: "jane.smith@example.com",
-      deviceType: "mobile",
-      deviceInfo: "Safari 17.2 on iPhone 15",
-      ipAddress: "10.0.0.45",
-      location: "Toronto, Canada",
-      loginTime: "2024-01-15T08:15:00Z",
-      lastActivity: "2024-01-15T14:15:00Z",
-      status: "active"
-    },
-    {
-      id: "sess_3",
-      userId: 1,
-      userName: "John Doe",
-      userEmail: "john.doe@example.com",
-      deviceType: "tablet",
-      deviceInfo: "Edge 120.0 on iPad Pro",
-      ipAddress: "192.168.1.101",
-      location: "New York, USA",
-      loginTime: "2024-01-14T16:45:00Z",
-      lastActivity: "2024-01-14T18:30:00Z",
-      status: "expired"
-    },
-    {
-      id: "sess_4",
-      userId: 3,
-      userName: "Bob Johnson",
-      userEmail: "bob.johnson@example.com",
-      deviceType: "desktop",
-      deviceInfo: "Firefox 121.0 on Ubuntu 22.04",
-      ipAddress: "203.0.113.15",
-      location: "London, UK",
-      loginTime: "2024-01-15T12:00:00Z",
-      lastActivity: "2024-01-15T14:10:00Z",
-      status: "revoked"
+  // Fetch sessions
+  const fetchSessions = async () => {
+    setIsLoading(true);
+    try {
+      const params = {
+        ...(searchTerm && { search: searchTerm }),
+        ...(statusFilter !== "all" && { status: statusFilter })
+      };
+      
+      console.log("Fetching sessions with params:", params);
+      const response = await sessionsApi.getAll(params);
+      console.log("Sessions API response:", response);
+      
+      // Handle the correct API response structure
+      if (response && response.data && Array.isArray(response.data.items)) {
+        setSessions(response.data.items);
+      } else {
+        console.error("Unexpected sessions API response structure:", response);
+        setSessions([]); // Fallback to empty array
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch sessions:", error);
+      setSessions([]); // Ensure sessions is never undefined
+      toast({
+        title: "Error",
+        description: "Failed to fetch sessions",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
+
+  useEffect(() => {
+    fetchSessions();
+  }, [searchTerm, statusFilter]);
 
   const filteredSessions = sessions.filter(session => {
+    const userName = session.user ? `${session.user.firstName} ${session.user.lastName}` : '';
+    const userEmail = session.user?.email || '';
+    
     const matchesSearch = 
-      session.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.deviceInfo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.ipAddress.includes(searchTerm);
+      userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      session.user_agent?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      session.ip_address?.includes(searchTerm);
     const matchesStatus = statusFilter === "all" || session.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  const handleRevokeSession = async (sessionId: number) => {
+    try {
+      await sessionsApi.revoke(sessionId);
+      toast({
+        title: "Success",
+        description: "Session revoked successfully",
+      });
+      fetchSessions(); // Refresh the list
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to revoke session",
+        variant: "destructive",
+      });
+    }
+  };
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -87,21 +93,27 @@ const Sessions = () => {
     }
   };
 
-  const getDeviceIcon = (deviceType: string) => {
-    switch (deviceType) {
-      case "mobile": return <Smartphone className="h-4 w-4" />;
-      case "tablet": return <Tablet className="h-4 w-4" />;
-      default: return <Monitor className="h-4 w-4" />;
+  const getDeviceIcon = (userAgent?: string) => {
+    if (!userAgent) return <Monitor className="h-4 w-4" />;
+    
+    const agent = userAgent.toLowerCase();
+    if (agent.includes('mobile') || agent.includes('iphone') || agent.includes('android')) {
+      return <Smartphone className="h-4 w-4" />;
     }
+    if (agent.includes('tablet') || agent.includes('ipad')) {
+      return <Tablet className="h-4 w-4" />;
+    }
+    return <Monitor className="h-4 w-4" />;
   };
 
-  const formatDateTime = (dateString: string) => {
+  const formatDateTime = (dateString?: string) => {
+    if (!dateString) return "—";
     return new Date(dateString).toLocaleString();
   };
 
-  const handleRevokeSession = (sessionId: string) => {
-    console.log("Revoking session:", sessionId);
-    // API call to revoke session would go here
+  const getDeviceInfo = (userAgent?: string) => {
+    if (!userAgent) return "Unknown device";
+    return userAgent;
   };
 
   return (
@@ -117,7 +129,7 @@ const Sessions = () => {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="px-3 py-1">
-            {sessions.filter(s => s.status === "active").length} Active Sessions
+            {sessions?.filter(s => s.status === "active").length || 0} Active Sessions
           </Badge>
         </div>
       </div>
@@ -127,25 +139,25 @@ const Sessions = () => {
         {[
           { 
             title: "Active Sessions", 
-            value: sessions.filter(s => s.status === "active").length,
+            value: sessions?.filter(s => s.status === "active").length || 0,
             color: "text-green-600",
             bg: "bg-green-50"
           },
           { 
             title: "Expired Sessions", 
-            value: sessions.filter(s => s.status === "expired").length,
+            value: sessions?.filter(s => s.status === "expired").length || 0,
             color: "text-yellow-600",
             bg: "bg-yellow-50"
           },
           { 
             title: "Revoked Sessions", 
-            value: sessions.filter(s => s.status === "revoked").length,
+            value: sessions?.filter(s => s.status === "revoked").length || 0,
             color: "text-red-600",
             bg: "bg-red-50"
           },
           { 
             title: "Total Sessions", 
-            value: sessions.length,
+            value: sessions?.length || 0,
             color: "text-blue-600",
             bg: "bg-blue-50"
           }
@@ -197,93 +209,110 @@ const Sessions = () => {
       {/* Sessions Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>User Sessions ({filteredSessions.length})</CardTitle>
+          <CardTitle>User Sessions ({sessions?.length || 0})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Device</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Login Time</TableHead>
-                  <TableHead>Last Activity</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSessions.map((session) => (
-                  <TableRow key={session.id}>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{session.userName}</p>
-                        <p className="text-xs text-muted-foreground">{session.userEmail}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {getDeviceIcon(session.deviceType)}
-                        <div>
-                          <p className="text-sm">{session.deviceInfo}</p>
-                          <p className="text-xs text-muted-foreground">{session.ipAddress}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>{session.location}</TableCell>
-                    <TableCell className="text-sm">
-                      {formatDateTime(session.loginTime)}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {formatDateTime(session.lastActivity)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusBadgeColor(session.status)}>
-                        {session.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {session.status === "active" && (
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="text-destructive">
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-destructive" />
-                                Revoke Session
-                              </DialogTitle>
-                              <DialogDescription>
-                                Are you sure you want to revoke this session? The user will be logged out immediately and will need to sign in again.
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="space-y-2">
-                              <p><strong>User:</strong> {session.userName}</p>
-                              <p><strong>Device:</strong> {session.deviceInfo}</p>
-                              <p><strong>Location:</strong> {session.location}</p>
-                            </div>
-                            <div className="flex justify-end gap-2 pt-4">
-                              <Button variant="outline">Cancel</Button>
-                              <Button 
-                                variant="destructive" 
-                                onClick={() => handleRevokeSession(session.id)}
-                              >
-                                Revoke Session
-                              </Button>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      )}
-                    </TableCell>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2 text-muted-foreground">Loading sessions...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Device</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Login Time</TableHead>
+                    <TableHead>Last Activity</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {sessions && sessions.length > 0 ? sessions.map((session) => (
+                    <TableRow key={session.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">
+                            {session.user ? `${session.user.firstName} ${session.user.lastName}` : 'Unknown User'}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {session.user?.email || '—'}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getDeviceIcon(session.user_agent)}
+                          <div>
+                            <p className="text-sm">{getDeviceInfo(session.user_agent)}</p>
+                            <p className="text-xs text-muted-foreground">{session.ip_address || '—'}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{session.location || '—'}</TableCell>
+                      <TableCell className="text-sm">
+                        {formatDateTime(session.createdAt)}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {formatDateTime(session.updatedAt)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusBadgeColor(session.status || "active")}>
+                          {session.status || "active"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {(session.status === "active" || !session.status) && (
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button variant="ghost" size="sm" className="text-destructive">
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle className="flex items-center gap-2">
+                                  <AlertTriangle className="h-5 w-5 text-destructive" />
+                                  Revoke Session
+                                </DialogTitle>
+                                <DialogDescription>
+                                  Are you sure you want to revoke this session? The user will be logged out immediately and will need to sign in again.
+                                </DialogDescription>
+                              </DialogHeader>
+                              <div className="space-y-2">
+                                <p><strong>User:</strong> {session.user ? `${session.user.firstName} ${session.user.lastName}` : 'Unknown User'}</p>
+                                <p><strong>Device:</strong> {getDeviceInfo(session.user_agent)}</p>
+                                <p><strong>IP Address:</strong> {session.ip_address || '—'}</p>
+                              </div>
+                              <div className="flex justify-end gap-2 pt-4">
+                                <Button variant="outline">Cancel</Button>
+                                <Button 
+                                  variant="destructive" 
+                                  onClick={() => handleRevokeSession(session.id)}
+                                >
+                                  Revoke Session
+                                </Button>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-8">
+                        {isLoading ? "Loading..." : "No sessions found"}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

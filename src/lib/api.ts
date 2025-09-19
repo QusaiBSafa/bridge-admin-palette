@@ -113,12 +113,19 @@ export interface Post {
 export interface Session {
   id: number;
   user_id: number;
+  user?: {
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
   device_type?: string;
   ip_address?: string;
   user_agent?: string;
+  location?: string;
   expires_at?: string;
   createdAt: string;
   updatedAt: string;
+  status?: "active" | "expired" | "revoked";
 }
 
 export interface Setting {
@@ -249,6 +256,19 @@ export const postsApi = {
 };
 
 export const sessionsApi = {
+  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{
+    data: {
+      items: Session[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
+    apiClient.get(`/admin/sessions${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
+  
   getAllByUser: (userId: number): Promise<{
     data: {
       items: Session[];

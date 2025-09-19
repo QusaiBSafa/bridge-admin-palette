@@ -16,6 +16,8 @@ const News = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedNews, setSelectedNews] = useState<NewsType | null>(null);
   const [news, setNews] = useState<NewsType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
@@ -73,6 +75,32 @@ const News = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const handleEditNews = async (newsData: Partial<NewsType>) => {
+    if (!selectedNews) return;
+    
+    try {
+      await newsApi.update(selectedNews.id, newsData);
+      toast({
+        title: "Success",
+        description: "News article updated successfully",
+      });
+      setIsEditModalOpen(false);
+      setSelectedNews(null);
+      fetchNews();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update news",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOpenEditModal = (newsItem: NewsType) => {
+    setSelectedNews(newsItem);
+    setIsEditModalOpen(true);
   };
 
   const handlePublishNews = async (id: number) => {
@@ -279,7 +307,11 @@ const News = () => {
                           <Button variant="ghost" size="sm">
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleOpenEditModal(newsItem)}
+                          >
                             <Edit className="h-4 w-4" />
                           </Button>
                           {newsItem.status === "draft" && (
@@ -316,6 +348,72 @@ const News = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit News Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Edit News Article</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <form id="edit-news-form">
+              <div className="space-y-2">
+                <Label htmlFor="editNewsTitle">Title</Label>
+                <Input 
+                  id="editNewsTitle" 
+                  name="title" 
+                  placeholder="Enter news title..." 
+                  defaultValue={selectedNews?.title || ""}
+                  required 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editNewsContent">Content</Label>
+                <Textarea 
+                  id="editNewsContent" 
+                  name="content"
+                  placeholder="Write your news content..." 
+                  className="min-h-[120px]"
+                  defaultValue={selectedNews?.content || ""}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editNewsStatus">Status</Label>
+                <Select name="status" defaultValue={selectedNews?.status || "draft"}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </form>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              className="bg-primary hover:bg-primary-dark"
+              onClick={() => {
+                const formData = new FormData(document.getElementById('edit-news-form') as HTMLFormElement);
+                const newsData = {
+                  title: formData.get('title') as string,
+                  content: formData.get('content') as string,
+                  status: formData.get('status') as "draft" | "published" | "archived"
+                };
+                handleEditNews(newsData);
+              }}
+            >
+              Update News
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

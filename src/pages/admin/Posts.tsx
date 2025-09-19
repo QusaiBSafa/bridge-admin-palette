@@ -16,6 +16,8 @@ const Posts = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
   const [posts, setPosts] = useState<PostType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
@@ -73,6 +75,32 @@ const Posts = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const handleEditPost = async (postData: Partial<PostType>) => {
+    if (!selectedPost) return;
+    
+    try {
+      await postsApi.update(selectedPost.id, postData);
+      toast({
+        title: "Success",
+        description: "Post updated successfully",
+      });
+      setIsEditModalOpen(false);
+      setSelectedPost(null);
+      fetchPosts();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update post",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOpenEditModal = (post: PostType) => {
+    setSelectedPost(post);
+    setIsEditModalOpen(true);
   };
 
   const handlePublishPost = async (id: number) => {
@@ -286,7 +314,11 @@ const Posts = () => {
                           <Button variant="ghost" size="sm">
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleOpenEditModal(post)}
+                          >
                             <Edit className="h-4 w-4" />
                           </Button>
                           {post.status === "draft" && (
@@ -323,6 +355,72 @@ const Posts = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit Post Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Edit Post</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <form id="edit-post-form">
+              <div className="space-y-2">
+                <Label htmlFor="editPostTitle">Title</Label>
+                <Input 
+                  id="editPostTitle" 
+                  name="title" 
+                  placeholder="Enter post title..." 
+                  defaultValue={selectedPost?.title || ""}
+                  required 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editPostContent">Content</Label>
+                <Textarea 
+                  id="editPostContent" 
+                  name="content"
+                  placeholder="Write your post content..." 
+                  className="min-h-[120px]"
+                  defaultValue={selectedPost?.content || ""}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editPostStatus">Status</Label>
+                <Select name="status" defaultValue={selectedPost?.status || "draft"}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </form>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              className="bg-primary hover:bg-primary-dark"
+              onClick={() => {
+                const formData = new FormData(document.getElementById('edit-post-form') as HTMLFormElement);
+                const postData = {
+                  title: formData.get('title') as string,
+                  content: formData.get('content') as string,
+                  status: formData.get('status') as "draft" | "published" | "archived"
+                };
+                handleEditPost(postData);
+              }}
+            >
+              Update Post
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

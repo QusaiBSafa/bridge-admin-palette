@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FileText, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
 import { postsApi, Post as PostType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const Posts = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,6 +21,8 @@ const Posts = () => {
   const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
   const [posts, setPosts] = useState<PostType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [createContent, setCreateContent] = useState("");
+  const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
 
   // Fetch posts
@@ -67,6 +70,7 @@ const Posts = () => {
         description: "Post created successfully",
       });
       setIsCreateModalOpen(false);
+      setCreateContent("");
       fetchPosts();
     } catch (error: any) {
       toast({
@@ -88,6 +92,7 @@ const Posts = () => {
       });
       setIsEditModalOpen(false);
       setSelectedPost(null);
+      setEditContent("");
       fetchPosts();
     } catch (error: any) {
       toast({
@@ -100,6 +105,7 @@ const Posts = () => {
 
   const handleOpenEditModal = (post: PostType) => {
     setSelectedPost(post);
+    setEditContent(post.content || "");
     setIsEditModalOpen(true);
   };
 
@@ -186,16 +192,15 @@ const Posts = () => {
                     <Label htmlFor="postTitle">Title</Label>
                     <Input id="postTitle" name="title" placeholder="Enter post title..." required />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="postContent">Content</Label>
-                    <Textarea 
-                      id="postContent" 
-                      name="content"
-                      placeholder="Write your post content..." 
-                      className="min-h-[120px]"
-                      required
-                    />
-                  </div>
+              <div className="space-y-2">
+                <Label htmlFor="postContent">Content</Label>
+                <RichTextEditor
+                  value={createContent}
+                  onChange={setCreateContent}
+                  placeholder="Write your post content..."
+                  className="min-h-[200px]"
+                />
+              </div>
                   <div className="space-y-2">
                     <Label htmlFor="postStatus">Status</Label>
                     <Select name="status" defaultValue="draft">
@@ -220,7 +225,7 @@ const Posts = () => {
                     const formData = new FormData(document.getElementById('create-post-form') as HTMLFormElement);
                     const postData = {
                       title: formData.get('title') as string,
-                      content: formData.get('content') as string,
+                      content: createContent,
                       status: formData.get('status') as "draft" | "published"
                     };
                     handleCreatePost(postData);
@@ -376,13 +381,11 @@ const Posts = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="editPostContent">Content</Label>
-                <Textarea 
-                  id="editPostContent" 
-                  name="content"
-                  placeholder="Write your post content..." 
-                  className="min-h-[120px]"
-                  defaultValue={selectedPost?.content || ""}
-                  required
+                <RichTextEditor
+                  value={editContent}
+                  onChange={setEditContent}
+                  placeholder="Write your post content..."
+                  className="min-h-[200px]"
                 />
               </div>
               <div className="space-y-2">
@@ -410,7 +413,7 @@ const Posts = () => {
                 const formData = new FormData(document.getElementById('edit-post-form') as HTMLFormElement);
                 const postData = {
                   title: formData.get('title') as string,
-                  content: formData.get('content') as string,
+                  content: editContent,
                   status: formData.get('status') as "draft" | "published" | "archived"
                 };
                 handleEditPost(postData);

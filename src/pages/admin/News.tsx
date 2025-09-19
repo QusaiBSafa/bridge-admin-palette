@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
 import { newsApi, News as NewsType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const News = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,6 +21,8 @@ const News = () => {
   const [selectedNews, setSelectedNews] = useState<NewsType | null>(null);
   const [news, setNews] = useState<NewsType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [createContent, setCreateContent] = useState("");
+  const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
 
   // Fetch news
@@ -67,6 +70,7 @@ const News = () => {
         description: "News article created successfully",
       });
       setIsCreateModalOpen(false);
+      setCreateContent("");
       fetchNews();
     } catch (error: any) {
       toast({
@@ -88,6 +92,7 @@ const News = () => {
       });
       setIsEditModalOpen(false);
       setSelectedNews(null);
+      setEditContent("");
       fetchNews();
     } catch (error: any) {
       toast({
@@ -100,6 +105,7 @@ const News = () => {
 
   const handleOpenEditModal = (newsItem: NewsType) => {
     setSelectedNews(newsItem);
+    setEditContent(newsItem.content || "");
     setIsEditModalOpen(true);
   };
 
@@ -179,16 +185,15 @@ const News = () => {
                     <Label htmlFor="newsTitle">Title</Label>
                     <Input id="newsTitle" name="title" placeholder="Enter news title..." required />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="newsContent">Content</Label>
-                    <Textarea 
-                      id="newsContent" 
-                      name="content"
-                      placeholder="Write your news content..." 
-                      className="min-h-[120px]"
-                      required
-                    />
-                  </div>
+              <div className="space-y-2">
+                <Label htmlFor="newsContent">Content</Label>
+                <RichTextEditor
+                  value={createContent}
+                  onChange={setCreateContent}
+                  placeholder="Write your news content..."
+                  className="min-h-[200px]"
+                />
+              </div>
                   <div className="space-y-2">
                     <Label htmlFor="newsStatus">Status</Label>
                     <Select name="status" defaultValue="draft">
@@ -213,7 +218,7 @@ const News = () => {
                     const formData = new FormData(document.getElementById('create-news-form') as HTMLFormElement);
                     const newsData = {
                       title: formData.get('title') as string,
-                      content: formData.get('content') as string,
+                      content: createContent,
                       status: formData.get('status') as "draft" | "published"
                     };
                     handleCreateNews(newsData);
@@ -369,13 +374,11 @@ const News = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="editNewsContent">Content</Label>
-                <Textarea 
-                  id="editNewsContent" 
-                  name="content"
-                  placeholder="Write your news content..." 
-                  className="min-h-[120px]"
-                  defaultValue={selectedNews?.content || ""}
-                  required
+                <RichTextEditor
+                  value={editContent}
+                  onChange={setEditContent}
+                  placeholder="Write your news content..."
+                  className="min-h-[200px]"
                 />
               </div>
               <div className="space-y-2">
@@ -403,7 +406,7 @@ const News = () => {
                 const formData = new FormData(document.getElementById('edit-news-form') as HTMLFormElement);
                 const newsData = {
                   title: formData.get('title') as string,
-                  content: formData.get('content') as string,
+                  content: editContent,
                   status: formData.get('status') as "draft" | "published" | "archived"
                 };
                 handleEditNews(newsData);

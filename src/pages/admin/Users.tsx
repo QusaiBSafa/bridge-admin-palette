@@ -40,16 +40,13 @@ const Users = () => {
       const response = await usersApi.getAll(params);
       console.log("Users API response:", response);
       
-      // Handle different possible response structures
-      if (response && Array.isArray(response.users)) {
-        setUsers(response.users);
+      // Handle the correct API response structure
+      if (response && response.data && Array.isArray(response.data.items)) {
+        setUsers(response.data.items);
         setPagination(prev => ({
           ...prev,
-          total: response.total || 0
+          total: response.data.pagination?.total || 0
         }));
-      } else if (response && Array.isArray(response)) {
-        // If the response is directly an array
-        setUsers(response);
       } else {
         console.error("Unexpected users API response structure:", response);
         setUsers([]); // Fallback to empty array

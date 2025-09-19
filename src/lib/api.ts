@@ -153,7 +153,17 @@ export const authApi = {
 };
 
 export const usersApi = {
-  getAll: (params?: { page?: number; limit?: number; search?: string; role?: string }): Promise<{ users: User[]; total: number; page: number; limit: number }> =>
+  getAll: (params?: { page?: number; limit?: number; search?: string; role?: string }): Promise<{
+    data: {
+      items: User[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
     apiClient.get(`/admin/users${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
   
   getById: (id: number): Promise<User> =>

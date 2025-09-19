@@ -36,13 +36,27 @@ const Users = () => {
         ...(statusFilter !== "all" && { role: statusFilter })
       };
       
+      console.log("Fetching users with params:", params);
       const response = await usersApi.getAll(params);
-      setUsers(response.users);
-      setPagination(prev => ({
-        ...prev,
-        total: response.total
-      }));
+      console.log("Users API response:", response);
+      
+      // Handle different possible response structures
+      if (response && Array.isArray(response.users)) {
+        setUsers(response.users);
+        setPagination(prev => ({
+          ...prev,
+          total: response.total || 0
+        }));
+      } else if (response && Array.isArray(response)) {
+        // If the response is directly an array
+        setUsers(response);
+      } else {
+        console.error("Unexpected users API response structure:", response);
+        setUsers([]); // Fallback to empty array
+      }
     } catch (error: any) {
+      console.error("Failed to fetch users:", error);
+      setUsers([]); // Ensure users is never undefined
       toast({
         title: "Error",
         description: "Failed to fetch users",
@@ -249,7 +263,7 @@ const Users = () => {
       {/* Users Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Users ({users.length})</CardTitle>
+          <CardTitle>Users ({users?.length || 0})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -273,7 +287,7 @@ const Users = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((user) => (
+                  {users && users.length > 0 ? users.map((user) => (
                     <TableRow key={user.id}>
                       <TableCell className="font-medium">
                         {user.firstName} {user.lastName}
@@ -321,7 +335,13 @@ const Users = () => {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-8">
+                        {isLoading ? "Loading..." : "No users found"}
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>

@@ -29,9 +29,23 @@ const News = () => {
         ...(statusFilter !== "all" && { status: statusFilter })
       };
       
+      console.log("Fetching news with params:", params);
       const response = await newsApi.getAll(params);
-      setNews(response.news);
+      console.log("News API response:", response);
+      
+      // Handle different possible response structures
+      if (response && Array.isArray(response.news)) {
+        setNews(response.news);
+      } else if (response && Array.isArray(response)) {
+        // If the response is directly an array
+        setNews(response);
+      } else {
+        console.error("Unexpected news API response structure:", response);
+        setNews([]); // Fallback to empty array
+      }
     } catch (error: any) {
+      console.error("Failed to fetch news:", error);
+      setNews([]); // Ensure news is never undefined
       toast({
         title: "Error",
         description: "Failed to fetch news",
@@ -223,7 +237,7 @@ const News = () => {
       {/* News Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>News Articles ({news.length})</CardTitle>
+          <CardTitle>News Articles ({news?.length || 0})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -245,7 +259,7 @@ const News = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {news.map((newsItem) => (
+                  {news && news.length > 0 ? news.map((newsItem) => (
                     <TableRow key={newsItem.id}>
                       <TableCell>
                         <div className="max-w-xs">
@@ -291,9 +305,15 @@ const News = () => {
                           </Button>
                         </div>
                       </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
+                     </TableRow>
+                   )) : (
+                     <TableRow>
+                       <TableCell colSpan={6} className="text-center py-8">
+                         {isLoading ? "Loading..." : "No news articles found"}
+                       </TableCell>
+                     </TableRow>
+                   )}
+                 </TableBody>
               </Table>
             </div>
           )}

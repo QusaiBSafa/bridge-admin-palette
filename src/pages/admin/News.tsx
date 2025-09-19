@@ -33,12 +33,9 @@ const News = () => {
       const response = await newsApi.getAll(params);
       console.log("News API response:", response);
       
-      // Handle different possible response structures
-      if (response && Array.isArray(response.news)) {
-        setNews(response.news);
-      } else if (response && Array.isArray(response)) {
-        // If the response is directly an array
-        setNews(response);
+      // Handle the correct API response structure
+      if (response && response.data && Array.isArray(response.data.items)) {
+        setNews(response.data.items);
       } else {
         console.error("Unexpected news API response structure:", response);
         setNews([]); // Fallback to empty array

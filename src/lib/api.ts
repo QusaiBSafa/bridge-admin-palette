@@ -183,7 +183,17 @@ export const usersApi = {
 };
 
 export const newsApi = {
-  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{ news: News[]; total: number; page: number; limit: number }> =>
+  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{
+    data: {
+      items: News[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
     apiClient.get(`/admin/news${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
   
   getById: (id: number): Promise<News> =>
@@ -206,7 +216,17 @@ export const newsApi = {
 };
 
 export const postsApi = {
-  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{ posts: Post[]; total: number; page: number; limit: number }> =>
+  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{
+    data: {
+      items: Post[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
     apiClient.get(`/admin/posts${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
   
   getById: (id: number): Promise<Post> =>
@@ -229,7 +249,17 @@ export const postsApi = {
 };
 
 export const sessionsApi = {
-  getAllByUser: (userId: number): Promise<Session[]> =>
+  getAllByUser: (userId: number): Promise<{
+    data: {
+      items: Session[];
+      pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
     apiClient.get(`/admin/users/${userId}/sessions`),
   
   revoke: (sessionId: number): Promise<void> =>
@@ -237,7 +267,17 @@ export const sessionsApi = {
 };
 
 export const settingsApi = {
-  getAll: (): Promise<Setting[]> =>
+  getAll: (): Promise<{
+    data: {
+      items: Setting[];
+      pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
     apiClient.get("/admin/settings"),
   
   getByKey: (key: string): Promise<Setting> =>

@@ -220,6 +220,7 @@ const Users = () => {
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Country</TableHead>
+                    <TableHead>Referral Code</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Verified</TableHead>
                     <TableHead>Created</TableHead>
@@ -239,6 +240,11 @@ const Users = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>{user.country || "—"}</TableCell>
+                      <TableCell>
+                        <code className="bg-muted px-2 py-1 rounded text-xs font-mono">
+                          {user.referral_code || "—"}
+                        </code>
+                      </TableCell>
                       <TableCell>
                         <Badge variant={user.active ? "default" : "secondary"}>
                           {user.active ? "Active" : "Inactive"}
@@ -277,7 +283,7 @@ const Users = () => {
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8">
+                      <TableCell colSpan={9} className="text-center py-8">
                         {isLoading ? "Loading..." : "No users found"}
                       </TableCell>
                     </TableRow>

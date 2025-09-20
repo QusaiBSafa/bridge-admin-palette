@@ -28,6 +28,10 @@ const Users = () => {
   const limit = 10;
   const { toast } = useToast();
 
+  // Edit modal state
+  const [editEmailVerified, setEditEmailVerified] = useState(false);
+  const [editKycVerified, setEditKycVerified] = useState(false);
+
   // Fetch users
   const fetchUsers = async () => {
     setIsLoading(true);
@@ -104,6 +108,8 @@ const Users = () => {
 
   const handleOpenEditModal = (user: User) => {
     setSelectedUser(user);
+    setEditEmailVerified(user.email_verified || false);
+    setEditKycVerified(user.kyc_verified || false);
     setIsEditModalOpen(true);
   };
 
@@ -464,16 +470,16 @@ const Users = () => {
                 <div className="flex items-center space-x-2">
                   <Switch 
                     id="editEmailVerified" 
-                    name="email_verified"
-                    defaultChecked={selectedUser?.email_verified || false}
+                    checked={editEmailVerified}
+                    onCheckedChange={setEditEmailVerified}
                   />
                   <Label htmlFor="editEmailVerified">Email Verified</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Switch 
                     id="editKycVerified" 
-                    name="kyc_verified"
-                    defaultChecked={selectedUser?.kyc_verified || false}
+                    checked={editKycVerified}
+                    onCheckedChange={setEditKycVerified}
                   />
                   <Label htmlFor="editKycVerified">KYC Verified</Label>
                 </div>
@@ -496,8 +502,8 @@ const Users = () => {
                   country: formData.get('country') as string,
                   role: formData.get('role') as User['role'],
                   active: formData.get('active') === 'true',
-                  email_verified: (document.getElementById('editEmailVerified') as HTMLInputElement)?.checked || false,
-                  kyc_verified: (document.getElementById('editKycVerified') as HTMLInputElement)?.checked || false
+                  email_verified: editEmailVerified,
+                  kyc_verified: editKycVerified
                 };
                 handleEditUser(userData);
               }}

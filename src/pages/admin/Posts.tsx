@@ -459,8 +459,13 @@ const Posts = () => {
       )}
 
       {/* Edit Post Modal */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+      <Dialog open={isEditModalOpen} onOpenChange={(open) => {
+        // Only allow closing via X button, not by clicking outside
+        if (!open) {
+          return;
+        }
+      }}>
+        <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Edit Post</DialogTitle>
           </DialogHeader>

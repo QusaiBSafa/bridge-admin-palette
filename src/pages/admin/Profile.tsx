@@ -7,13 +7,21 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { User, Shield, Calendar, Edit, Camera, Save } from "lucide-react";
-import { profileApi, User as ApiUser } from "@/lib/api";
+import { profileApi, usersApi, User as ApiUser } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [user, setUser] = useState<ApiUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+  });
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -21,6 +29,11 @@ const Profile = () => {
         setLoading(true);
         const response = await profileApi.getProfile();
         setUser(response.data.user);
+        setFormData({
+          firstName: response.data.user.firstName,
+          lastName: response.data.user.lastName,
+          email: response.data.user.email,
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load profile');
       } finally {
@@ -30,6 +43,45 @@ const Profile = () => {
 
     fetchProfile();
   }, []);
+
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    
+    try {
+      setUpdating(true);
+      await usersApi.update(user.id, formData);
+      
+      // Update local user state
+      setUser({ ...user, ...formData });
+      
+      toast({
+        title: "Success",
+        description: "Profile updated successfully",
+      });
+      
+      setIsEditing(false);
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to update profile",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleInputChange = (field: keyof typeof formData, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleEditToggle = () => {
+    if (isEditing) {
+      handleSaveProfile();
+    } else {
+      setIsEditing(true);
+    }
+  };
 
   if (loading) {
     return <div className="flex justify-center items-center h-64">Loading...</div>;
@@ -60,9 +112,15 @@ const Profile = () => {
         </div>
         <Button 
           className="bg-primary hover:bg-primary-dark"
-          onClick={() => setIsEditing(!isEditing)}
+          onClick={handleEditToggle}
+          disabled={updating}
         >
-          {isEditing ? (
+          {updating ? (
+            <>
+              <Save className="h-4 w-4 mr-2 animate-spin" />
+              Saving...
+            </>
+          ) : isEditing ? (
             <>
               <Save className="h-4 w-4 mr-2" />
               Save Changes
@@ -118,7 +176,8 @@ const Profile = () => {
                   <Label htmlFor="firstName">First Name</Label>
                   <Input
                     id="firstName"
-                    defaultValue={user.firstName}
+                    value={isEditing ? formData.firstName : user.firstName}
+                    onChange={(e) => handleInputChange("firstName", e.target.value)}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -127,7 +186,8 @@ const Profile = () => {
                   <Label htmlFor="lastName">Last Name</Label>
                   <Input
                     id="lastName"
-                    defaultValue={user.lastName}
+                    value={isEditing ? formData.lastName : user.lastName}
+                    onChange={(e) => handleInputChange("lastName", e.target.value)}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -137,7 +197,8 @@ const Profile = () => {
                   <Input
                     id="email"
                     type="email"
-                    defaultValue={user.email}
+                    value={isEditing ? formData.email : user.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -146,7 +207,7 @@ const Profile = () => {
                   <Label htmlFor="role">Role</Label>
                   <Input
                     id="role"
-                    defaultValue={user.role}
+                    value={user.role}
                     disabled
                     className="bg-muted"
                   />

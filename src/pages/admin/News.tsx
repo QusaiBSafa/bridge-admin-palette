@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
 import { newsApi, News as NewsType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +22,10 @@ const News = () => {
   const [selectedNews, setSelectedNews] = useState<NewsType | null>(null);
   const [news, setNews] = useState<NewsType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalNews, setTotalNews] = useState(0);
+  const limit = 10;
   const [createContent, setCreateContent] = useState("");
   const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
@@ -31,7 +36,9 @@ const News = () => {
     try {
       const params = {
         ...(searchTerm && { search: searchTerm }),
-        ...(statusFilter !== "all" && { status: statusFilter })
+        ...(statusFilter !== "all" && { status: statusFilter }),
+        page: currentPage,
+        limit: limit
       };
       
       console.log("Fetching news with params:", params);
@@ -41,13 +48,19 @@ const News = () => {
       // Handle the correct API response structure
       if (response && response.data && Array.isArray(response.data.items)) {
         setNews(response.data.items);
+        setTotalNews(response.data.pagination.total);
+        setTotalPages(response.data.pagination.totalPages);
       } else {
         console.error("Unexpected news API response structure:", response);
         setNews([]); // Fallback to empty array
+        setTotalNews(0);
+        setTotalPages(1);
       }
     } catch (error: any) {
       console.error("Failed to fetch news:", error);
       setNews([]); // Ensure news is never undefined
+      setTotalNews(0);
+      setTotalPages(1);
       toast({
         title: "Error",
         description: "Failed to fetch news",
@@ -60,6 +73,13 @@ const News = () => {
 
   useEffect(() => {
     fetchNews();
+  }, [searchTerm, statusFilter, currentPage]);
+
+  // Reset to first page when search or filter changes
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
   }, [searchTerm, statusFilter]);
 
   const handleCreateNews = async (newsData: Partial<NewsType>) => {
@@ -124,6 +144,11 @@ const News = () => {
         variant: "destructive",
       });
     }
+  };
+
+  // Handle page changes
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handleDeleteNews = async (id: number) => {
@@ -267,7 +292,7 @@ const News = () => {
       {/* News Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>News Articles ({news?.length || 0})</CardTitle>
+          <CardTitle>News Articles ({totalNews})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -353,6 +378,85 @@ const News = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) handlePageChange(currentPage - 1);
+                  }}
+                  className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+              
+              {/* Show first page */}
+              {currentPage > 2 && (
+                <>
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(1); }}
+                    >
+                      1
+                    </PaginationLink>
+                  </PaginationItem>
+                  {currentPage > 3 && <PaginationEllipsis />}
+                </>
+              )}
+
+              {/* Show current page and adjacent pages */}
+              {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
+                const pageNum = Math.max(1, Math.min(totalPages - 2, currentPage - 1)) + i;
+                if (pageNum > totalPages) return null;
+                
+                return (
+                  <PaginationItem key={pageNum}>
+                    <PaginationLink
+                      href="#"
+                      onClick={(e) => { e.preventDefault(); handlePageChange(pageNum); }}
+                      isActive={pageNum === currentPage}
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+
+              {/* Show last page */}
+              {currentPage < totalPages - 1 && (
+                <>
+                  {currentPage < totalPages - 2 && <PaginationEllipsis />}
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(totalPages); }}
+                    >
+                      {totalPages}
+                    </PaginationLink>
+                  </PaginationItem>
+                </>
+              )}
+
+              <PaginationItem>
+                <PaginationNext 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) handlePageChange(currentPage + 1);
+                  }}
+                  className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {/* Edit News Modal */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>

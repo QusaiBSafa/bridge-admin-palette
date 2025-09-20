@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Users as UsersIcon, Plus, Search, Edit, Trash2, Filter, Download, Loader2 } from "lucide-react";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { usersApi, User } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
@@ -20,11 +21,10 @@ const Users = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 10,
-    total: 0
-  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const limit = 10;
   const { toast } = useToast();
 
   // Fetch users
@@ -32,8 +32,8 @@ const Users = () => {
     setIsLoading(true);
     try {
       const params = {
-        page: pagination.page,
-        limit: pagination.limit,
+        page: currentPage,
+        limit: limit,
         ...(searchTerm && { search: searchTerm }),
         ...(statusFilter !== "all" && { role: statusFilter })
       };
@@ -45,17 +45,19 @@ const Users = () => {
       // Handle the correct API response structure
       if (response && response.data && Array.isArray(response.data.items)) {
         setUsers(response.data.items);
-        setPagination(prev => ({
-          ...prev,
-          total: response.data.pagination?.total || 0
-        }));
+        setTotalUsers(response.data.pagination?.total || 0);
+        setTotalPages(response.data.pagination?.totalPages || 1);
       } else {
         console.error("Unexpected users API response structure:", response);
         setUsers([]); // Fallback to empty array
+        setTotalUsers(0);
+        setTotalPages(1);
       }
     } catch (error: any) {
       console.error("Failed to fetch users:", error);
       setUsers([]); // Ensure users is never undefined
+      setTotalUsers(0);
+      setTotalPages(1);
       toast({
         title: "Error",
         description: "Failed to fetch users",
@@ -68,7 +70,14 @@ const Users = () => {
 
   useEffect(() => {
     fetchUsers();
-  }, [pagination.page, searchTerm, statusFilter]);
+  }, [currentPage, searchTerm, statusFilter]);
+
+  // Reset to first page when search or filter changes
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  }, [searchTerm, statusFilter]);
 
   const handleCreateUser = async (userData: Partial<User>) => {
     try {
@@ -156,6 +165,10 @@ const Users = () => {
       case "Analyst": return "bg-purple-100 text-purple-800";
       default: return "bg-gray-100 text-gray-800";
     }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   return (
@@ -288,7 +301,7 @@ const Users = () => {
       {/* Users Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Users ({users?.length || 0})</CardTitle>
+          <CardTitle>Users ({totalUsers})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -373,6 +386,85 @@ const Users = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) handlePageChange(currentPage - 1);
+                  }}
+                  className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+              
+              {/* Show first page */}
+              {currentPage > 2 && (
+                <>
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(1); }}
+                    >
+                      1
+                    </PaginationLink>
+                  </PaginationItem>
+                  {currentPage > 3 && <PaginationEllipsis />}
+                </>
+              )}
+
+              {/* Show current page and adjacent pages */}
+              {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
+                const pageNum = Math.max(1, Math.min(totalPages - 2, currentPage - 1)) + i;
+                if (pageNum > totalPages) return null;
+                
+                return (
+                  <PaginationItem key={pageNum}>
+                    <PaginationLink
+                      href="#"
+                      onClick={(e) => { e.preventDefault(); handlePageChange(pageNum); }}
+                      isActive={pageNum === currentPage}
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+
+              {/* Show last page */}
+              {currentPage < totalPages - 1 && (
+                <>
+                  {currentPage < totalPages - 2 && <PaginationEllipsis />}
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(totalPages); }}
+                    >
+                      {totalPages}
+                    </PaginationLink>
+                  </PaginationItem>
+                </>
+              )}
+
+              <PaginationItem>
+                <PaginationNext 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) handlePageChange(currentPage + 1);
+                  }}
+                  className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {/* Edit User Modal */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>

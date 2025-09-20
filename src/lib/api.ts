@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://api.bridge.ogeekstech-dev.com/api/v1";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://api.bridge.ogeekstech-dev.com/api/v1";
 
 // Auth token management
 export const getAuthToken = (): string | null => {

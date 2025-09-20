@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,14 +7,36 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { User, Shield, Calendar, Edit, Camera, Save } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { profileApi, User as ApiUser } from "@/lib/api";
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
-  const { user } = useAuth();
+  const [user, setUser] = useState<ApiUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!user) {
-    return <div>Loading...</div>;
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const response = await profileApi.getProfile();
+        setUser(response.data.user);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load profile');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  if (loading) {
+    return <div className="flex justify-center items-center h-64">Loading...</div>;
+  }
+
+  if (error || !user) {
+    return <div className="flex justify-center items-center h-64">Error loading profile: {error}</div>;
   }
 
   const formatDate = (dateString: string) => {
@@ -191,7 +213,7 @@ const Profile = () => {
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">Member Since</span>
                 </div>
-                <span className="font-medium">N/A</span>
+                <span className="font-medium">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</span>
               </div>
             </CardContent>
           </Card>

@@ -159,6 +159,17 @@ export const authApi = {
     apiClient.post("/admin/login", credentials),
 };
 
+export const profileApi = {
+  getProfile: (): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      user: User;
+    };
+  }> =>
+    apiClient.get("/users/profile"),
+};
+
 export const usersApi = {
   getAll: (params?: { page?: number; limit?: number; search?: string; role?: string }): Promise<{
     data: {

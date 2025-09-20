@@ -22,7 +22,7 @@ const Sessions = () => {
   const fetchActiveSessionsCount = async () => {
     try {
       const response = await sessionsApi.getCount();
-      setActiveSessionsCount(response.data.activeCount);
+      setActiveSessionsCount(response.data.count);
     } catch (error: any) {
       console.error("Failed to fetch active sessions count:", error);
       toast({

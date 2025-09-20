@@ -282,7 +282,7 @@ export const sessionsApi = {
   }> =>
     apiClient.get(`/admin/users/${userId}/sessions`),
   
-  getCount: (): Promise<{ data: { activeCount: number; } }> =>
+  getCount: (): Promise<{ data: { count: number; } }> =>
     apiClient.get('/admin/sessions/count'),
   
   revoke: (sessionId: number): Promise<void> =>

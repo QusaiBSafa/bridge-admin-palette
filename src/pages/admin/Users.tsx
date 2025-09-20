@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Users as UsersIcon, Plus, Search, Edit, Trash2, Filter, Download, Loader2 } from "lucide-react";
+import { Users as UsersIcon, Search, Edit, Trash2, Filter, Loader2 } from "lucide-react";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { usersApi, User } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -16,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 const Users = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -79,23 +80,6 @@ const Users = () => {
     }
   }, [searchTerm, statusFilter]);
 
-  const handleCreateUser = async (userData: Partial<User>) => {
-    try {
-      await usersApi.create(userData);
-      toast({
-        title: "Success",
-        description: "User created successfully",
-      });
-      setIsCreateModalOpen(false);
-      fetchUsers();
-    } catch (error: any) {
-      toast({
-        title: "Error", 
-        description: error.message || "Failed to create user",
-        variant: "destructive",
-      });
-    }
-  };
 
   const handleEditUser = async (userData: Partial<User>) => {
     if (!selectedUser) return;
@@ -181,88 +165,6 @@ const Users = () => {
             Users Management
           </h1>
           <p className="text-muted-foreground">Manage user accounts and permissions</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
-          <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary-dark">
-                <Plus className="h-4 w-4 mr-2" />
-                Add User
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Create New User</DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <form id="create-user-form">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
-                      <Input id="firstName" name="firstName" placeholder="John" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input id="lastName" name="lastName" placeholder="Doe" required />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" placeholder="john.doe@example.com" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Select name="role" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="User">User</SelectItem>
-                        <SelectItem value="Moderator">Moderator</SelectItem>
-                        <SelectItem value="Publisher">Publisher</SelectItem>
-                        <SelectItem value="Analyst">Analyst</SelectItem>
-                        <SelectItem value="Admin">Admin</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Input id="country" name="country" placeholder="USA" />
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Switch id="active" name="active" defaultChecked />
-                    <Label htmlFor="active">Active Status</Label>
-                  </div>
-                </form>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button 
-                  className="bg-primary hover:bg-primary-dark"
-                  onClick={() => {
-                    const formData = new FormData(document.getElementById('create-user-form') as HTMLFormElement);
-                    const userData = {
-                      firstName: formData.get('firstName') as string,
-                      lastName: formData.get('lastName') as string,
-                      email: formData.get('email') as string,
-                      role: formData.get('role') as "Owner" | "Admin" | "Publisher" | "Moderator" | "Analyst" | "User",
-                      country: formData.get('country') as string,
-                      active: formData.get('active') === 'on'
-                    };
-                    handleCreateUser(userData);
-                  }}
-                >
-                  Create User
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
         </div>
       </div>
 

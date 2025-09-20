@@ -6,13 +6,21 @@ interface AuthContextType {
   isAuthenticated: boolean;
   logout: () => void;
   setUser: (user: User) => void;
+  loading: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  isAuthenticated: false,
+  logout: () => {},
+  setUser: () => {},
+  loading: true,
+});
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -20,6 +28,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setIsAuthenticated(true);
       // You could fetch user data here if needed
     }
+    setLoading(false);
   }, []);
 
   const logout = () => {
@@ -40,6 +49,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isAuthenticated,
       logout,
       setUser: handleSetUser,
+      loading,
     }}>
       {children}
     </AuthContext.Provider>
@@ -48,8 +58,5 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
   return context;
 };

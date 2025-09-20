@@ -313,7 +313,15 @@ export const settingsApi = {
     apiClient.delete(`/admin/settings/${key}`),
 };
 
-export const statisticsApi = {
-  getDashboard: (): Promise<any> =>
-    apiClient.get("/admin/statistics"),
+export const dashboardApi = {
+  getStats: (params?: { startDate?: string; endDate?: string }): Promise<{ 
+    data: { 
+      totalUsers: number; 
+      totalPublishedNews: number; 
+      totalPublishedPosts: number; 
+      totalSessions: number; 
+      dateRange: { startDate?: string; endDate?: string; }; 
+    }; 
+  }> =>
+    apiClient.get(`/admin/dashboard/stats${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
 };

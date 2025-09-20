@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Shield, Search, X, AlertTriangle, Monitor, Smartphone, Tablet, Loader2 } from "lucide-react";
 import { sessionsApi, Session as SessionType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +17,10 @@ const Sessions = () => {
   const [sessions, setSessions] = useState<SessionType[]>([]);
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalSessions, setTotalSessions] = useState(0);
+  const limit = 10;
   const { toast } = useToast();
 
   // Fetch active sessions count
@@ -39,7 +44,9 @@ const Sessions = () => {
     try {
       const params = {
         ...(searchTerm && { search: searchTerm }),
-        ...(statusFilter !== "all" && { status: statusFilter })
+        ...(statusFilter !== "all" && { status: statusFilter }),
+        page: currentPage,
+        limit: limit
       };
       
       console.log("Fetching sessions with params:", params);
@@ -49,13 +56,19 @@ const Sessions = () => {
       // Handle the correct API response structure
       if (response && response.data && Array.isArray(response.data.items)) {
         setSessions(response.data.items);
+        setTotalSessions(response.data.pagination.total);
+        setTotalPages(response.data.pagination.totalPages);
       } else {
         console.error("Unexpected sessions API response structure:", response);
         setSessions([]); // Fallback to empty array
+        setTotalSessions(0);
+        setTotalPages(1);
       }
     } catch (error: any) {
       console.error("Failed to fetch sessions:", error);
       setSessions([]); // Ensure sessions is never undefined
+      setTotalSessions(0);
+      setTotalPages(1);
       toast({
         title: "Error",
         description: "Failed to fetch sessions",
@@ -69,20 +82,19 @@ const Sessions = () => {
   useEffect(() => {
     fetchActiveSessionsCount();
     fetchSessions();
+  }, [searchTerm, statusFilter, currentPage]);
+
+  // Reset to first page when search or filter changes
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
   }, [searchTerm, statusFilter]);
 
-  const filteredSessions = sessions.filter(session => {
-    const userName = session.user ? `${session.user.firstName} ${session.user.lastName}` : '';
-    const userEmail = session.user?.email || '';
-    
-    const matchesSearch = 
-      userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.user_agent?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.ip_address?.includes(searchTerm);
-    const matchesStatus = statusFilter === "all" || session.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // Remove client-side filtering since it's now handled server-side
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
 
   const handleRevokeSession = async (sessionId: number) => {
     try {
@@ -188,7 +200,7 @@ const Sessions = () => {
       {/* Sessions Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>User Sessions ({sessions?.length || 0})</CardTitle>
+          <CardTitle>User Sessions ({totalSessions})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -294,6 +306,85 @@ const Sessions = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) handlePageChange(currentPage - 1);
+                  }}
+                  className={currentPage <= 1 ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+              
+              {/* Show first page */}
+              {currentPage > 2 && (
+                <>
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(1); }}
+                    >
+                      1
+                    </PaginationLink>
+                  </PaginationItem>
+                  {currentPage > 3 && <PaginationEllipsis />}
+                </>
+              )}
+
+              {/* Show current page and adjacent pages */}
+              {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
+                const pageNum = Math.max(1, Math.min(totalPages - 2, currentPage - 1)) + i;
+                if (pageNum > totalPages) return null;
+                
+                return (
+                  <PaginationItem key={pageNum}>
+                    <PaginationLink
+                      href="#"
+                      onClick={(e) => { e.preventDefault(); handlePageChange(pageNum); }}
+                      isActive={pageNum === currentPage}
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+
+              {/* Show last page */}
+              {currentPage < totalPages - 1 && (
+                <>
+                  {currentPage < totalPages - 2 && <PaginationEllipsis />}
+                  <PaginationItem>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => { e.preventDefault(); handlePageChange(totalPages); }}
+                    >
+                      {totalPages}
+                    </PaginationLink>
+                  </PaginationItem>
+                </>
+              )}
+
+              <PaginationItem>
+                <PaginationNext 
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) handlePageChange(currentPage + 1);
+                  }}
+                  className={currentPage >= totalPages ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
     </div>
   );
 };

@@ -266,8 +266,16 @@ export const sessionsApi = {
         totalPages: number;
       };
     };
-  }> =>
-    apiClient.get(`/admin/sessions${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
+  }> => {
+    const queryParams = new URLSearchParams();
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    
+    const queryString = queryParams.toString();
+    return apiClient.get(`/admin/sessions${queryString ? `?${queryString}` : ''}`);
+  },
   
   getAllByUser: (userId: number): Promise<{
     data: {

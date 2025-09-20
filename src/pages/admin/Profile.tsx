@@ -6,25 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { User, Mail, Shield, Calendar, Edit, Camera, Save } from "lucide-react";
+import { User, Shield, Calendar, Edit, Camera, Save } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
+  const { user } = useAuth();
 
-  // Mock admin profile data
-  const adminProfile = {
-    id: 1,
-    firstName: "Admin",
-    lastName: "User",
-    email: "admin@bridge.com",
-    role: "Admin",
-    avatar: "",
-    joinDate: "2024-01-01",
-    lastLogin: "2024-01-15T14:30:00Z",
-    permissions: ["user_management", "content_management", "system_settings", "analytics"],
-    loginCount: 127,
-    sessionsActive: 2
-  };
+  if (!user) {
+    return <div>Loading...</div>;
+  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
@@ -74,9 +65,9 @@ const Profile = () => {
               <div className="flex items-center gap-6">
                 <div className="relative">
                   <Avatar className="h-20 w-20">
-                    <AvatarImage src={adminProfile.avatar} alt="Admin Avatar" />
+                    <AvatarImage src="" alt="Admin Avatar" />
                     <AvatarFallback className="bg-primary text-primary-foreground text-lg">
-                      {adminProfile.firstName[0]}{adminProfile.lastName[0]}
+                      {user.firstName[0]}{user.lastName[0]}
                     </AvatarFallback>
                   </Avatar>
                   {isEditing && (
@@ -91,10 +82,10 @@ const Profile = () => {
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold">
-                    {adminProfile.firstName} {adminProfile.lastName}
+                    {user.firstName} {user.lastName}
                   </h3>
-                  <p className="text-muted-foreground">{adminProfile.email}</p>
-                  <Badge className="mt-1">{adminProfile.role}</Badge>
+                  <p className="text-muted-foreground">{user.email}</p>
+                  <Badge className="mt-1">{user.role}</Badge>
                 </div>
               </div>
 
@@ -105,7 +96,7 @@ const Profile = () => {
                   <Label htmlFor="firstName">First Name</Label>
                   <Input
                     id="firstName"
-                    defaultValue={adminProfile.firstName}
+                    defaultValue={user.firstName}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -114,7 +105,7 @@ const Profile = () => {
                   <Label htmlFor="lastName">Last Name</Label>
                   <Input
                     id="lastName"
-                    defaultValue={adminProfile.lastName}
+                    defaultValue={user.lastName}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -124,7 +115,7 @@ const Profile = () => {
                   <Input
                     id="email"
                     type="email"
-                    defaultValue={adminProfile.email}
+                    defaultValue={user.email}
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted" : ""}
                   />
@@ -133,7 +124,7 @@ const Profile = () => {
                   <Label htmlFor="role">Role</Label>
                   <Input
                     id="role"
-                    defaultValue={adminProfile.role}
+                    defaultValue={user.role}
                     disabled
                     className="bg-muted"
                   />
@@ -200,31 +191,7 @@ const Profile = () => {
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">Member Since</span>
                 </div>
-                <span className="font-medium">{formatDate(adminProfile.joinDate)}</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Total Logins</span>
-                </div>
-                <span className="font-medium">{adminProfile.loginCount}</span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Active Sessions</span>
-                </div>
-                <span className="font-medium">{adminProfile.sessionsActive}</span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Last Login</span>
-                </div>
-                <span className="text-xs">{formatDateTime(adminProfile.lastLogin)}</span>
+                <span className="font-medium">N/A</span>
               </div>
             </CardContent>
           </Card>
@@ -236,36 +203,11 @@ const Profile = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {adminProfile.permissions.map((permission, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-sm capitalize">
-                      {permission.replace('_', ' ')}
-                    </span>
-                  </div>
-                ))}
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <span className="text-sm capitalize">Admin Access</span>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          <Card className="border-primary/10">
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <Button variant="outline" className="w-full justify-start">
-                <Shield className="h-4 w-4 mr-2" />
-                View Active Sessions
-              </Button>
-              <Button variant="outline" className="w-full justify-start">
-                <Calendar className="h-4 w-4 mr-2" />
-                Login History
-              </Button>
-              <Button variant="outline" className="w-full justify-start text-destructive">
-                <User className="h-4 w-4 mr-2" />
-                Deactivate Account
-              </Button>
             </CardContent>
           </Card>
         </div>

@@ -423,7 +423,7 @@ const Users = () => {
                   <Label htmlFor="editMobile">Mobile Number</Label>
                   <Input 
                     id="editMobile" 
-                    name="mobile_number" 
+                    name="mobileNumber" 
                     defaultValue={selectedUser?.mobile_number || ""} 
                   />
                 </div>
@@ -498,12 +498,12 @@ const Users = () => {
                   firstName: formData.get('firstName') as string,
                   lastName: formData.get('lastName') as string,
                   email: formData.get('email') as string,
-                  mobile_number: formData.get('mobile_number') as string,
+                  mobileNumber: formData.get('mobileNumber') as string,
                   country: formData.get('country') as string,
                   role: formData.get('role') as User['role'],
                   active: formData.get('active') === 'true',
-                  email_verified: editEmailVerified,
-                  kyc_verified: editKycVerified
+                  emailVerified: editEmailVerified,
+                  kycVerified: editKycVerified
                 };
                 handleEditUser(userData);
               }}

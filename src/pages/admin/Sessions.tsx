@@ -237,10 +237,10 @@ const Sessions = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          {getDeviceIcon(session.user_agent)}
+                          {getDeviceIcon(session.userAgent)}
                           <div>
-                            <p className="text-sm">{getDeviceInfo(session.user_agent)}</p>
-                            <p className="text-xs text-muted-foreground">{session.ip_address || '—'}</p>
+                            <p className="text-sm">{getDeviceInfo(session.userAgent)}</p>
+                            <p className="text-xs text-muted-foreground">{session.ipAddress || '—'}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -276,8 +276,8 @@ const Sessions = () => {
                               </DialogHeader>
                               <div className="space-y-2">
                                 <p><strong>User:</strong> {session.user ? `${session.user.firstName} ${session.user.lastName}` : 'Unknown User'}</p>
-                                <p><strong>Device:</strong> {getDeviceInfo(session.user_agent)}</p>
-                                <p><strong>IP Address:</strong> {session.ip_address || '—'}</p>
+                                <p><strong>Device:</strong> {getDeviceInfo(session.userAgent)}</p>
+                                <p><strong>IP Address:</strong> {session.ipAddress || '—'}</p>
                               </div>
                               <div className="flex justify-end gap-2 pt-4">
                                 <Button variant="outline">Cancel</Button>

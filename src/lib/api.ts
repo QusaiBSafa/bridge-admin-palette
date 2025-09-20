@@ -99,13 +99,13 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  mobile_number?: string;
+  mobileNumber?: string;
   country?: string;
   role: "Owner" | "Admin" | "Publisher" | "Moderator" | "Analyst" | "User";
   active: boolean;
-  email_verified: boolean;
-  kyc_verified: boolean;
-  referral_code?: string;
+  emailVerified: boolean;
+  kycVerified: boolean;
+  referralCode?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -115,8 +115,8 @@ export interface News {
   title: string;
   content: string;
   status: "draft" | "published" | "archived";
-  published_at?: string;
-  created_by: number;
+  publishedAt?: string;
+  createdBy: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -126,25 +126,25 @@ export interface Post {
   title: string;
   content: string;
   status: "draft" | "published" | "archived";
-  published_at?: string;
-  created_by: number;
+  publishedAt?: string;
+  createdBy: number;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface Session {
   id: number;
-  user_id: number;
+  userId: number;
   user?: {
     firstName: string;
     lastName: string;
     email: string;
   };
-  device_type?: string;
-  ip_address?: string;
-  user_agent?: string;
+  deviceType?: string;
+  ipAddress?: string;
+  userAgent?: string;
   location?: string;
-  expires_at?: string;
+  expiresAt?: string;
   createdAt: string;
   updatedAt: string;
   status?: "active" | "expired" | "revoked";

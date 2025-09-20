@@ -329,9 +329,9 @@ const Posts = () => {
                           {post.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>{post.created_by}</TableCell>
+                      <TableCell>{post.createdBy}</TableCell>
                       <TableCell>{formatDate(post.createdAt)}</TableCell>
-                      <TableCell>{formatDate(post.published_at)}</TableCell>
+                      <TableCell>{formatDate(post.publishedAt)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
                           <Button variant="ghost" size="sm">

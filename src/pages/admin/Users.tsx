@@ -108,8 +108,8 @@ const Users = () => {
 
   const handleOpenEditModal = (user: User) => {
     setSelectedUser(user);
-    setEditEmailVerified(user.email_verified || false);
-    setEditKycVerified(user.kyc_verified || false);
+    setEditEmailVerified(user.emailVerified || false);
+    setEditKycVerified(user.kycVerified || false);
     setIsEditModalOpen(true);
   };
 
@@ -248,7 +248,7 @@ const Users = () => {
                       <TableCell>{user.country || "—"}</TableCell>
                       <TableCell>
                         <code className="bg-muted px-2 py-1 rounded text-xs font-mono">
-                          {user.referral_code || "—"}
+                          {user.referralCode || "—"}
                         </code>
                       </TableCell>
                       <TableCell>
@@ -258,10 +258,10 @@ const Users = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Badge variant={user.email_verified ? "default" : "secondary"} className="text-xs">
+                          <Badge variant={user.emailVerified ? "default" : "secondary"} className="text-xs">
                             Email
                           </Badge>
-                          <Badge variant={user.kyc_verified ? "default" : "secondary"} className="text-xs">
+                          <Badge variant={user.kycVerified ? "default" : "secondary"} className="text-xs">
                             KYC
                           </Badge>
                         </div>
@@ -424,7 +424,7 @@ const Users = () => {
                   <Input 
                     id="editMobile" 
                     name="mobileNumber" 
-                    defaultValue={selectedUser?.mobile_number || ""} 
+                    defaultValue={selectedUser?.mobileNumber || ""} 
                   />
                 </div>
                 <div className="space-y-2">

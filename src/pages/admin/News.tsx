@@ -329,9 +329,9 @@ const News = () => {
                           {newsItem.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>{newsItem.created_by}</TableCell>
+                      <TableCell>{newsItem.createdBy}</TableCell>
                       <TableCell>{formatDate(newsItem.createdAt)}</TableCell>
-                      <TableCell>{formatDate(newsItem.published_at)}</TableCell>
+                      <TableCell>{formatDate(newsItem.publishedAt)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
                           <Button variant="ghost" size="sm">

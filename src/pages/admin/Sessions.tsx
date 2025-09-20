@@ -14,8 +14,24 @@ const Sessions = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sessions, setSessions] = useState<SessionType[]>([]);
+  const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+
+  // Fetch active sessions count
+  const fetchActiveSessionsCount = async () => {
+    try {
+      const response = await sessionsApi.getCount();
+      setActiveSessionsCount(response.data.activeCount);
+    } catch (error: any) {
+      console.error("Failed to fetch active sessions count:", error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch active sessions count",
+        variant: "destructive",
+      });
+    }
+  };
 
   // Fetch sessions
   const fetchSessions = async () => {
@@ -51,6 +67,7 @@ const Sessions = () => {
   };
 
   useEffect(() => {
+    fetchActiveSessionsCount();
     fetchSessions();
   }, [searchTerm, statusFilter]);
 
@@ -75,6 +92,7 @@ const Sessions = () => {
         description: "Session revoked successfully",
       });
       fetchSessions(); // Refresh the list
+      fetchActiveSessionsCount(); // Refresh the count
     } catch (error: any) {
       toast({
         title: "Error",
@@ -129,48 +147,9 @@ const Sessions = () => {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="px-3 py-1">
-            {sessions?.filter(s => s.status === "active").length || 0} Active Sessions
+            {activeSessionsCount} Active Sessions
           </Badge>
         </div>
-      </div>
-
-      {/* Session Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[
-          { 
-            title: "Active Sessions", 
-            value: sessions?.filter(s => s.status === "active").length || 0,
-            color: "text-green-600",
-            bg: "bg-green-50"
-          },
-          { 
-            title: "Expired Sessions", 
-            value: sessions?.filter(s => s.status === "expired").length || 0,
-            color: "text-yellow-600",
-            bg: "bg-yellow-50"
-          },
-          { 
-            title: "Revoked Sessions", 
-            value: sessions?.filter(s => s.status === "revoked").length || 0,
-            color: "text-red-600",
-            bg: "bg-red-50"
-          },
-          { 
-            title: "Total Sessions", 
-            value: sessions?.length || 0,
-            color: "text-blue-600",
-            bg: "bg-blue-50"
-          }
-        ].map((stat, index) => (
-          <Card key={index} className={`${stat.bg} border-primary/10`}>
-            <CardContent className="p-4">
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{stat.title}</p>
-                <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
       </div>
 
       {/* Filters and Search */}

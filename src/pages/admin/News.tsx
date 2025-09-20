@@ -200,7 +200,7 @@ const News = () => {
               Create News
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
             <DialogHeader>
               <DialogTitle>Create News Article</DialogTitle>
             </DialogHeader>

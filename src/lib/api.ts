@@ -322,6 +322,8 @@ export const dashboardApi = {
       totalSessions: number; 
       dateRange: { startDate?: string; endDate?: string; }; 
     }; 
-  }> =>
-    apiClient.get(`/admin/dashboard/stats${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
+  }> => {
+    const queryString = params ? `?${new URLSearchParams(params as any).toString()}` : "";
+    return apiClient.get(`/admin/dashboard/stats${queryString}`);
+  },
 };

@@ -1,107 +1,111 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings as SettingsIcon, Plus, Edit, Trash2, Save } from "lucide-react";
+import { Settings as SettingsIcon, Plus, Edit, Trash2, Loader2 } from "lucide-react";
+import { settingsApi, Setting } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const Settings = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedSetting, setSelectedSetting] = useState<Setting | null>(null);
+  const [settings, setSettings] = useState<Setting[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  // Mock settings data
-  const settings = [
-    {
-      id: 1,
-      key: "max_upload_size",
-      value: "10485760",
-      description: "Maximum file upload size in bytes",
-      type: "number",
-      category: "Files"
-    },
-    {
-      id: 2,
-      key: "allow_user_registration",
-      value: "true",
-      description: "Allow new users to register",
-      type: "boolean",
-      category: "Authentication"
-    },
-    {
-      id: 3,
-      key: "site_name",
-      value: "Bridge Platform",
-      description: "Name of the platform displayed in headers",
-      type: "string",
-      category: "General"
-    },
-    {
-      id: 4,
-      key: "maintenance_mode",
-      value: "false",
-      description: "Enable maintenance mode",
-      type: "boolean",
-      category: "System"
-    },
-    {
-      id: 5,
-      key: "session_timeout",
-      value: "3600",
-      description: "User session timeout in seconds",
-      type: "number",
-      category: "Authentication"
-    },
-    {
-      id: 6,
-      key: "welcome_message",
-      value: "Welcome to Bridge Platform! We're excited to have you here.",
-      description: "Welcome message shown to new users",
-      type: "text",
-      category: "General"
+  // Fetch settings
+  const fetchSettings = async () => {
+    setIsLoading(true);
+    try {
+      const response = await settingsApi.getAll();
+      console.log("Settings API response:", response);
+      
+      if (response && response.data && Array.isArray(response.data.items)) {
+        setSettings(response.data.items);
+      } else {
+        console.error("Unexpected settings API response structure:", response);
+        setSettings([]);
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch settings:", error);
+      setSettings([]);
+      toast({
+        title: "Error",
+        description: "Failed to fetch settings",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  ];
-
-  const categories = [...new Set(settings.map(s => s.category))];
-
-  const getSettingsByCategory = (category: string) => {
-    return settings.filter(s => s.category === category);
   };
 
-  const renderSettingValue = (setting: any) => {
-    switch (setting.type) {
-      case "boolean":
-        return (
-          <div className="flex items-center space-x-2">
-            <Switch checked={setting.value === "true"} />
-            <span className="text-sm">{setting.value === "true" ? "Enabled" : "Disabled"}</span>
-          </div>
-        );
-      case "number":
-        return (
-          <Input 
-            type="number" 
-            defaultValue={setting.value} 
-            className="w-32"
-          />
-        );
-      case "text":
-        return (
-          <Textarea 
-            defaultValue={setting.value}
-            className="min-h-[60px]"
-          />
-        );
-      default:
-        return (
-          <Input 
-            defaultValue={setting.value}
-            className="w-64"
-          />
-        );
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const handleCreateSetting = async (settingData: Partial<Setting>) => {
+    try {
+      await settingsApi.create(settingData);
+      toast({
+        title: "Success",
+        description: "Setting created successfully",
+      });
+      setIsCreateModalOpen(false);
+      fetchSettings();
+    } catch (error: any) {
+      toast({
+        title: "Error", 
+        description: error.message || "Failed to create setting",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateSetting = async (settingData: Partial<Setting>) => {
+    if (!selectedSetting) return;
+    
+    try {
+      await settingsApi.update(selectedSetting.key, settingData);
+      toast({
+        title: "Success",
+        description: "Setting updated successfully",
+      });
+      setIsEditModalOpen(false);
+      setSelectedSetting(null);
+      fetchSettings();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update setting",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOpenEditModal = (setting: Setting) => {
+    setSelectedSetting(setting);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDeleteSetting = async (key: string) => {
+    try {
+      await settingsApi.delete(key);
+      toast({
+        title: "Success",
+        description: "Setting deleted successfully",
+      });
+      fetchSettings();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete setting",
+        variant: "destructive",
+      });
     }
   };
 
@@ -128,55 +132,43 @@ const Settings = () => {
               <DialogTitle>Create New Setting</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="settingKey">Key</Label>
-                <Input id="settingKey" placeholder="setting_key" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settingValue">Value</Label>
-                <Input id="settingValue" placeholder="Setting value" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settingType">Type</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="string">String</SelectItem>
-                    <SelectItem value="number">Number</SelectItem>
-                    <SelectItem value="boolean">Boolean</SelectItem>
-                    <SelectItem value="text">Text</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settingCategory">Category</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="General">General</SelectItem>
-                    <SelectItem value="Authentication">Authentication</SelectItem>
-                    <SelectItem value="Files">Files</SelectItem>
-                    <SelectItem value="System">System</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="settingDescription">Description</Label>
-                <Textarea 
-                  id="settingDescription" 
-                  placeholder="Describe what this setting does..."
-                />
-              </div>
+              <form id="create-setting-form">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="settingKey">Key</Label>
+                    <Input id="settingKey" name="key" placeholder="setting_key" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="settingValue">Value</Label>
+                    <Input id="settingValue" name="value" placeholder="Setting value" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="settingDescription">Description (Optional)</Label>
+                    <Textarea 
+                      id="settingDescription" 
+                      name="description"
+                      placeholder="Describe what this setting does..."
+                    />
+                  </div>
+                </div>
+              </form>
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
                 Cancel
               </Button>
-              <Button className="bg-primary hover:bg-primary-dark">
+              <Button 
+                className="bg-primary hover:bg-primary-dark"
+                onClick={() => {
+                  const formData = new FormData(document.getElementById('create-setting-form') as HTMLFormElement);
+                  const settingData = {
+                    key: formData.get('key') as string,
+                    value: formData.get('value') as string,
+                    description: formData.get('description') as string || undefined,
+                  };
+                  handleCreateSetting(settingData);
+                }}
+              >
                 Create Setting
               </Button>
             </div>
@@ -184,73 +176,143 @@ const Settings = () => {
         </Dialog>
       </div>
 
-      {/* Settings by Category */}
-      {categories.map((category) => (
-        <Card key={category} className="border-primary/10">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span>{category} Settings</span>
-              <Button size="sm" variant="outline">
-                <Save className="h-4 w-4 mr-2" />
-                Save {category}
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {getSettingsByCategory(category).map((setting) => (
-                <div key={setting.id} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Label className="font-medium">{setting.key}</Label>
-                        <span className="text-xs bg-muted px-2 py-1 rounded">
-                          {setting.type}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        {setting.description}
-                      </p>
-                      {renderSettingValue(setting)}
-                    </div>
-                    <div className="flex gap-1 ml-4">
-                      <Button variant="ghost" size="sm">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-
-      {/* Quick Actions */}
+      {/* Settings Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
+          <CardTitle>All Settings</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-4">
-            <Button variant="outline">
-              Backup Settings
-            </Button>
-            <Button variant="outline">
-              Restore Settings
-            </Button>
-            <Button variant="outline">
-              Export Configuration
-            </Button>
-            <Button variant="outline" className="text-destructive">
-              Reset to Defaults
-            </Button>
-          </div>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2 text-muted-foreground">Loading settings...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Key</TableHead>
+                    <TableHead>Value</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Last Updated</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {settings && settings.length > 0 ? settings.map((setting) => (
+                    <TableRow key={setting.id}>
+                      <TableCell className="font-medium font-mono text-sm">
+                        {setting.key}
+                      </TableCell>
+                      <TableCell className="max-w-xs">
+                        <div className="truncate" title={setting.value}>
+                          {setting.value}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-md">
+                        <div className="truncate" title={setting.description || ""}>
+                          {setting.description || "—"}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(setting.updatedAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleOpenEditModal(setting)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive"
+                            onClick={() => handleDeleteSetting(setting.key)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8">
+                        {isLoading ? "Loading..." : "No settings found"}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {/* Edit Setting Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Edit Setting</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <form id="edit-setting-form">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editSettingKey">Key</Label>
+                  <Input 
+                    id="editSettingKey" 
+                    name="key" 
+                    defaultValue={selectedSetting?.key || ""} 
+                    disabled
+                    className="bg-muted"
+                  />
+                  <p className="text-xs text-muted-foreground">Key cannot be changed</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editSettingValue">Value</Label>
+                  <Input 
+                    id="editSettingValue" 
+                    name="value" 
+                    defaultValue={selectedSetting?.value || ""} 
+                    required 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editSettingDescription">Description (Optional)</Label>
+                  <Textarea 
+                    id="editSettingDescription" 
+                    name="description"
+                    defaultValue={selectedSetting?.description || ""}
+                    placeholder="Describe what this setting does..."
+                  />
+                </div>
+              </div>
+            </form>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              className="bg-primary hover:bg-primary-dark"
+              onClick={() => {
+                const formData = new FormData(document.getElementById('edit-setting-form') as HTMLFormElement);
+                const settingData = {
+                  value: formData.get('value') as string,
+                  description: formData.get('description') as string || undefined,
+                };
+                handleUpdateSetting(settingData);
+              }}
+            >
+              Update Setting
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

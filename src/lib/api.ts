@@ -13,6 +13,22 @@ export const removeAuthToken = (): void => {
   localStorage.removeItem("auth_token");
 };
 
+// Global logout handler
+let globalLogoutHandler: (() => void) | null = null;
+export const setGlobalLogoutHandler = (handler: () => void) => {
+  globalLogoutHandler = handler;
+};
+
+const handleLogout = () => {
+  removeAuthToken();
+  if (globalLogoutHandler) {
+    globalLogoutHandler();
+  } else {
+    // Fallback if no handler is set
+    window.location.href = "/";
+  }
+};
+
 // Generic API client
 class ApiClient {
   private baseURL: string;
@@ -39,6 +55,12 @@ class ApiClient {
     const response = await fetch(`${this.baseURL}${endpoint}`, config);
 
     if (!response.ok) {
+      // Handle 401 Unauthorized - logout user
+      if (response.status === 401) {
+        handleLogout();
+        throw new Error("Session expired. Please login again.");
+      }
+
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
     }

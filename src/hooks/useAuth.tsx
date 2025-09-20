@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { User, getAuthToken, removeAuthToken } from "@/lib/api";
+import { User, getAuthToken, removeAuthToken, setGlobalLogoutHandler } from "@/lib/api";
 
 interface AuthContextType {
   user: User | null;
@@ -22,7 +22,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const logout = () => {
+    removeAuthToken();
+    setUser(null);
+    setIsAuthenticated(false);
+    window.location.href = "/";
+  };
+
   useEffect(() => {
+    // Set global logout handler for API client
+    setGlobalLogoutHandler(logout);
+    
     const token = getAuthToken();
     if (token) {
       setIsAuthenticated(true);
@@ -30,13 +40,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
     setLoading(false);
   }, []);
-
-  const logout = () => {
-    removeAuthToken();
-    setUser(null);
-    setIsAuthenticated(false);
-    window.location.href = "/";
-  };
 
   const handleSetUser = (userData: User) => {
     setUser(userData);

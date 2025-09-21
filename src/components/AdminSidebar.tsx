@@ -34,6 +34,7 @@ const sidebarItems = [
   { title: "Sessions", url: "/admin/sessions", icon: Shield },
   { title: "Settings", url: "/admin/settings", icon: Settings },
   { title: "Events", url: "/admin/events", icon: Calendar },
+  { title: "Referrals", url: "/admin/referrals", icon: Users },
 ];
 
 const profileItems = [

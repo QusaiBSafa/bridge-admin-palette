@@ -16,6 +16,8 @@ import Sessions from "./pages/admin/Sessions";
 import Settings from "./pages/admin/Settings";
 import Events from "./pages/admin/Events";
 import Profile from "./pages/admin/Profile";
+import Referrals from "./pages/admin/Referrals";
+import ReferralDetails from "./pages/admin/ReferralDetails";
 
 const queryClient = new QueryClient();
 
@@ -66,6 +68,16 @@ const App = () => (
           <Route path="/admin/profile" element={
             <ProtectedRoute>
               <AdminLayout><Profile /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/referrals" element={
+            <ProtectedRoute>
+              <AdminLayout><Referrals /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/referrals/:userId" element={
+            <ProtectedRoute>
+              <AdminLayout><ReferralDetails /></AdminLayout>
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

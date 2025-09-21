@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Newspaper, Loader2 } from "lucide-react";
 import { newsApi, News as NewsType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ModernEditor } from "@/components/ui/modern-editor";
 
 const CreateNews = () => {
   const navigate = useNavigate();
@@ -104,11 +104,11 @@ const CreateNews = () => {
 
             <div className="space-y-2">
               <Label htmlFor="content">Content</Label>
-              <RichTextEditor
-                value={content}
+              <ModernEditor
+                content={content}
                 onChange={setContent}
                 placeholder="Write your news content..."
-                className="min-h-[300px]"
+                className="min-h-[400px]"
               />
             </div>
 

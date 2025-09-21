@@ -143,7 +143,11 @@ const ModernEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => editor.chain().focus().undo().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().undo().run();
+            }}
             disabled={!editor.can().undo()}
             className="h-8 w-8 p-0"
           >
@@ -152,7 +156,11 @@ const ModernEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => editor.chain().focus().redo().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().redo().run();
+            }}
             disabled={!editor.can().redo()}
             className="h-8 w-8 p-0"
           >
@@ -167,7 +175,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('bold') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleBold().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleBold().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <Bold className="h-4 w-4" />
@@ -175,7 +187,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('italic') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleItalic().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleItalic().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <Italic className="h-4 w-4" />
@@ -183,7 +199,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('strike') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleStrike().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleStrike().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <Strikethrough className="h-4 w-4" />
@@ -191,7 +211,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('code') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleCode().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleCode().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <Code className="h-4 w-4" />
@@ -205,7 +229,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive({ textAlign: 'left' }) ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().setTextAlign('left').run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().setTextAlign('left').run();
+            }}
             className="h-8 w-8 p-0"
           >
             <AlignLeft className="h-4 w-4" />
@@ -213,7 +241,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive({ textAlign: 'center' }) ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().setTextAlign('center').run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().setTextAlign('center').run();
+            }}
             className="h-8 w-8 p-0"
           >
             <AlignCenter className="h-4 w-4" />
@@ -221,7 +253,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive({ textAlign: 'right' }) ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().setTextAlign('right').run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().setTextAlign('right').run();
+            }}
             className="h-8 w-8 p-0"
           >
             <AlignRight className="h-4 w-4" />
@@ -229,7 +265,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive({ textAlign: 'justify' }) ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().setTextAlign('justify').run();
+            }}
             className="h-8 w-8 p-0"
           >
             <AlignJustify className="h-4 w-4" />
@@ -243,7 +283,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('bulletList') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleBulletList().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <List className="h-4 w-4" />
@@ -251,7 +295,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('orderedList') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleOrderedList().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <ListOrdered className="h-4 w-4" />
@@ -259,7 +307,11 @@ const ModernEditor = ({
           <Button
             variant={editor.isActive('blockquote') ? 'default' : 'ghost'}
             size="sm"
-            onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              editor.chain().focus().toggleBlockquote().run();
+            }}
             className="h-8 w-8 p-0"
           >
             <Quote className="h-4 w-4" />
@@ -301,7 +353,11 @@ const ModernEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setShowColorPicker(!showColorPicker)}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setShowColorPicker(!showColorPicker);
+            }}
             className="h-8 w-8 p-0"
           >
             <Palette className="h-4 w-4" />
@@ -342,7 +398,11 @@ const ModernEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={setLink}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setLink();
+            }}
             className="h-8 w-8 p-0"
           >
             <LinkIcon className="h-4 w-4" />
@@ -350,7 +410,11 @@ const ModernEditor = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={addImage}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              addImage();
+            }}
             className="h-8 w-8 p-0"
           >
             <ImageIcon className="h-4 w-4" />

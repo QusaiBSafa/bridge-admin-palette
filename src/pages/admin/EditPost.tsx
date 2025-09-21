@@ -9,6 +9,7 @@ import { ArrowLeft, FileText, Loader2 } from "lucide-react";
 import { postsApi, Post as PostType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { ModernEditor } from "@/components/ui/modern-editor";
+import { CoverImagesUpload } from "@/components/ui/cover-images-upload";
 
 const EditPost = () => {
   const { postId } = useParams<{ postId: string }>();
@@ -17,6 +18,7 @@ const EditPost = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
   const [content, setContent] = useState("");
+  const [coverImages, setCoverImages] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     status: "draft" as "draft" | "published" | "archived"
@@ -48,6 +50,7 @@ const EditPost = () => {
         status: post.status || "draft"
       });
       setContent(post.content || "");
+      setCoverImages(post.coverImages || []);
     } catch (error: any) {
       console.error("Failed to fetch post:", error);
       toast({
@@ -84,6 +87,7 @@ const EditPost = () => {
       const postData: Partial<PostType> = {
         title: formData.title,
         content: content,
+        coverImages: coverImages.length > 0 ? coverImages : undefined,
         status: formData.status
       };
       
@@ -163,6 +167,13 @@ const EditPost = () => {
                 className="min-h-[400px]"
               />
             </div>
+
+            <CoverImagesUpload
+              images={coverImages}
+              onChange={setCoverImages}
+              disabled={isLoading}
+              maxImages={5}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>

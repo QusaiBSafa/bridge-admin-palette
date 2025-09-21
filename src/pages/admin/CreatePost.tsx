@@ -9,12 +9,14 @@ import { ArrowLeft, FileText, Loader2 } from "lucide-react";
 import { postsApi, Post as PostType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { ModernEditor } from "@/components/ui/modern-editor";
+import { CoverImagesUpload } from "@/components/ui/cover-images-upload";
 
 const CreatePost = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [content, setContent] = useState("");
+  const [coverImages, setCoverImages] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     status: "draft" as "draft" | "published"
@@ -41,6 +43,7 @@ const CreatePost = () => {
       const postData: Partial<PostType> = {
         title: formData.title,
         content: content,
+        coverImages: coverImages.length > 0 ? coverImages : undefined,
         status: formData.status
       };
       
@@ -111,6 +114,13 @@ const CreatePost = () => {
                 className="min-h-[400px]"
               />
             </div>
+
+            <CoverImagesUpload
+              images={coverImages}
+              onChange={setCoverImages}
+              disabled={isLoading}
+              maxImages={5}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>

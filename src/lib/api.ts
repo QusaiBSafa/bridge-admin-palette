@@ -162,6 +162,7 @@ export interface Post {
   id: number;
   title: string;
   content: string;
+  coverImages?: string[];
   status: "draft" | "published" | "archived";
   publishedAt?: string;
   createdBy: number;

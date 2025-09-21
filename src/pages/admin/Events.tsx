@@ -1,7 +1,126 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
+import { 
+  Calendar, 
+  Plus, 
+  Search, 
+  Filter, 
+  Eye, 
+  Edit, 
+  Trash2, 
+  Users, 
+  MoreVertical,
+  Loader2
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock, Users, Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle, 
+  AlertDialogTrigger 
+} from "@/components/ui/alert-dialog";
+import { eventsApi, Event } from "@/lib/api";
 
 const Events = () => {
+  const navigate = useNavigate();
+  const [events, setEvents] = useState<Event[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  });
+
+  const fetchEvents = async () => {
+    try {
+      setIsLoading(true);
+      const params: any = {
+        page: pagination.page,
+        limit: pagination.limit,
+      };
+
+      if (searchTerm) params.search = searchTerm;
+      if (statusFilter !== "all") params.status = statusFilter;
+      if (categoryFilter !== "all") params.category = categoryFilter;
+
+      const response = await eventsApi.getAll(params);
+      setEvents(response.data.items);
+      setPagination(response.data.pagination);
+    } catch (error) {
+      console.error("Error fetching events:", error);
+      toast.error("Failed to load events");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, [pagination.page, searchTerm, statusFilter, categoryFilter]);
+
+  const handleDelete = async (eventId: number) => {
+    try {
+      await eventsApi.delete(eventId);
+      toast.success("Event deleted successfully");
+      fetchEvents();
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      toast.error("Failed to delete event");
+    }
+  };
+
+  const handleToggleStatus = async (event: Event) => {
+    try {
+      if (event.status === "published") {
+        await eventsApi.unpublish(event.id);
+        toast.success("Event unpublished");
+      } else {
+        await eventsApi.publish(event.id);
+        toast.success("Event published");
+      }
+      fetchEvents();
+    } catch (error) {
+      console.error("Error toggling event status:", error);
+      toast.error("Failed to update event status");
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "published":
+        return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Published</Badge>;
+      case "draft":
+        return <Badge variant="outline">Draft</Badge>;
+      case "archived":
+        return <Badge variant="secondary">Archived</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -13,116 +132,202 @@ const Events = () => {
           </h1>
           <p className="text-muted-foreground">Manage platform events and activities</p>
         </div>
+        <Button onClick={() => navigate("/admin/events/create")}>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Event
+        </Button>
       </div>
 
-      {/* Coming Soon Card */}
-      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
-        <CardContent className="flex flex-col items-center justify-center py-16">
-          <div className="bg-primary/10 rounded-full p-6 mb-6">
-            <Calendar className="h-12 w-12 text-primary" />
-          </div>
-          
-          <h2 className="text-2xl font-bold text-foreground mb-3">
-            Events Management Coming Soon
-          </h2>
-          
-          <p className="text-muted-foreground text-center max-w-md mb-8">
-            We're working on an exciting events management system that will allow you to create, 
-            schedule, and manage platform events seamlessly.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-2xl">
-            <div className="text-center">
-              <div className="bg-primary/10 rounded-lg p-4 mb-3">
-                <Calendar className="h-8 w-8 text-primary mx-auto" />
+      {/* Filters */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search events..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
               </div>
-              <h3 className="font-semibold mb-2">Event Scheduling</h3>
-              <p className="text-sm text-muted-foreground">
-                Create and schedule events with custom dates and times
-              </p>
             </div>
-
-            <div className="text-center">
-              <div className="bg-primary/10 rounded-lg p-4 mb-3">
-                <Users className="h-8 w-8 text-primary mx-auto" />
-              </div>
-              <h3 className="font-semibold mb-2">Attendee Management</h3>
-              <p className="text-sm text-muted-foreground">
-                Manage event registrations and attendee lists
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="bg-primary/10 rounded-lg p-4 mb-3">
-                <Star className="h-8 w-8 text-primary mx-auto" />
-              </div>
-              <h3 className="font-semibold mb-2">Event Analytics</h3>
-              <p className="text-sm text-muted-foreground">
-                Track event performance and engagement metrics
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 text-center">
-            <p className="text-sm text-muted-foreground flex items-center gap-2 justify-center">
-              <Clock className="h-4 w-4" />
-              Expected release: Q2 2024
-            </p>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="webinar">Webinar</SelectItem>
+                <SelectItem value="workshop">Workshop</SelectItem>
+                <SelectItem value="conference">Conference</SelectItem>
+                <SelectItem value="meetup">Meetup</SelectItem>
+                <SelectItem value="training">Training</SelectItem>
+                <SelectItem value="networking">Networking</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
 
-      {/* Feature Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="border-primary/10">
-          <CardHeader>
-            <CardTitle>Upcoming Features</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-2 h-2 bg-primary rounded-full"></div>
-                <span className="text-sm">Event creation and editing</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-2 h-2 bg-primary rounded-full"></div>
-                <span className="text-sm">Registration management</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-2 h-2 bg-primary rounded-full"></div>
-                <span className="text-sm">Email notifications</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-2 h-2 bg-primary rounded-full"></div>
-                <span className="text-sm">Calendar integration</span>
-              </div>
+      {/* Events Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Events ({pagination.total})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-primary/10">
-          <CardHeader>
-            <CardTitle>Stay Updated</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Want to be notified when Events Management is available? 
-                We'll keep you updated on the development progress.
+          ) : events.length > 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Event Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Registered</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {events.map((event) => (
+                    <TableRow key={event.id}>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="font-medium">{event.title}</div>
+                          <div className="text-sm text-muted-foreground truncate max-w-[200px]">
+                            {event.summary}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{event.category}</Badge>
+                      </TableCell>
+                      <TableCell>{format(new Date(event.eventDate), "PPP")}</TableCell>
+                      <TableCell>{getStatusBadge(event.status)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <span>{event.registeredCount || 0}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{format(new Date(event.createdAt), "PPP")}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => navigate(`/admin/events/${event.id}`)}>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/admin/events/edit/${event.id}`)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleStatus(event)}>
+                              {event.status === "published" ? "Unpublish" : "Publish"}
+                            </DropdownMenuItem>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem 
+                                  onSelect={(e) => e.preventDefault()}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete Event</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to delete "{event.title}"? This action cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction 
+                                    onClick={() => handleDelete(event.id)}
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium mb-2">No Events Found</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchTerm ? "No events match your search criteria." : "Get started by creating your first event."}
               </p>
-              
-              <div className="bg-muted/50 rounded-lg p-4">
-                <p className="text-sm font-medium mb-2">Follow our progress:</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Check the dashboard for updates</li>
-                  <li>• Join our community newsletter</li>
-                  <li>• Follow our changelog</li>
-                </ul>
-              </div>
+              <Button onClick={() => navigate("/admin/events/create")}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Event
+              </Button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Pagination */}
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {((pagination.page - 1) * pagination.limit) + 1} to{" "}
+            {Math.min(pagination.page * pagination.limit, pagination.total)} of{" "}
+            {pagination.total} events
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPagination({ ...pagination, page: pagination.page - 1 })}
+              disabled={pagination.page === 1}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPagination({ ...pagination, page: pagination.page + 1 })}
+              disabled={pagination.page === pagination.totalPages}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

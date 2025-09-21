@@ -197,6 +197,38 @@ export interface Setting {
   updatedAt: string;
 }
 
+export interface Event {
+  id: number;
+  title: string;
+  content: string;
+  summary: string;
+  category: string;
+  tags: string[];
+  eventDate: string;
+  meetingLink?: string;
+  status: "draft" | "published" | "archived";
+  registeredCount?: number;
+  publishedAt?: string;
+  createdBy: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventRegistration {
+  id: number;
+  eventId: number;
+  userId: number;
+  user: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    mobileNumber?: string;
+  };
+  registeredAt: string;
+  status: "registered" | "cancelled";
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -517,4 +549,56 @@ export const filesApi = {
     };
   }> =>
     apiClient.get(`/admin/files/url/${encodeURIComponent(filePath)}`),
+};
+
+export const eventsApi = {
+  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string; category?: string }): Promise<{
+    data: {
+      items: Event[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
+    apiClient.get(`/admin/events${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
+  
+  getById: (id: number): Promise<Event> =>
+    apiClient.get(`/admin/events/${id}`),
+  
+  create: (eventData: Partial<Event>): Promise<Event> =>
+    apiClient.post("/admin/events", eventData),
+  
+  update: (id: number, eventData: Partial<Event>): Promise<Event> =>
+    apiClient.put(`/admin/events/${id}`, eventData),
+  
+  delete: (id: number): Promise<void> =>
+    apiClient.delete(`/admin/events/${id}`),
+  
+  publish: (id: number): Promise<Event> =>
+    apiClient.post(`/admin/events/${id}/publish`),
+  
+  unpublish: (id: number): Promise<Event> =>
+    apiClient.post(`/admin/events/${id}/unpublish`),
+
+  getRegistrations: (id: number, params?: { page?: number; limit?: number }): Promise<{
+    data: {
+      items: EventRegistration[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+  }> =>
+    apiClient.get(`/admin/events/${id}/registrations${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
+
+  registerUser: (eventId: number, userId: number): Promise<EventRegistration> =>
+    apiClient.post(`/admin/events/${eventId}/register`, { userId }),
+
+  unregisterUser: (eventId: number, userId: number): Promise<void> =>
+    apiClient.delete(`/admin/events/${eventId}/register/${userId}`),
 };

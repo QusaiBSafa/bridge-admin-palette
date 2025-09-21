@@ -22,6 +22,9 @@ import CreatePost from "./pages/admin/CreatePost";
 import EditPost from "./pages/admin/EditPost";
 import CreateNews from "./pages/admin/CreateNews";
 import EditNews from "./pages/admin/EditNews";
+import CreateEvent from "./pages/admin/CreateEvent";
+import EditEvent from "./pages/admin/EditEvent";
+import EventDetail from "./pages/admin/EventDetail";
 
 const queryClient = new QueryClient();
 
@@ -102,6 +105,21 @@ const App = () => (
           <Route path="/admin/news/edit/:newsId" element={
             <ProtectedRoute>
               <AdminLayout><EditNews /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/events/create" element={
+            <ProtectedRoute>
+              <AdminLayout><CreateEvent /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/events/edit/:id" element={
+            <ProtectedRoute>
+              <AdminLayout><EditEvent /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/events/:id" element={
+            <ProtectedRoute>
+              <AdminLayout><EventDetail /></AdminLayout>
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

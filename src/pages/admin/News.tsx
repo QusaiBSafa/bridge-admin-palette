@@ -1,33 +1,26 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
 import { newsApi, News as NewsType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const News = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedNews, setSelectedNews] = useState<NewsType | null>(null);
   const [news, setNews] = useState<NewsType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalNews, setTotalNews] = useState(0);
   const limit = 10;
-  const [createContent, setCreateContent] = useState("");
-  const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
 
   // Fetch news
@@ -82,51 +75,9 @@ const News = () => {
     }
   }, [searchTerm, statusFilter]);
 
-  const handleCreateNews = async (newsData: Partial<NewsType>) => {
-    try {
-      await newsApi.create(newsData);
-      toast({
-        title: "Success",
-        description: "News article created successfully",
-      });
-      setIsCreateModalOpen(false);
-      setCreateContent("");
-      fetchNews();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create news",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleEditNews = async (newsData: Partial<NewsType>) => {
-    if (!selectedNews) return;
-    
-    try {
-      await newsApi.update(selectedNews.id, newsData);
-      toast({
-        title: "Success",
-        description: "News article updated successfully",
-      });
-      setIsEditModalOpen(false);
-      setSelectedNews(null);
-      setEditContent("");
-      fetchNews();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update news",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleOpenEditModal = (newsItem: NewsType) => {
-    setSelectedNews(newsItem);
-    setEditContent(newsItem.content || "");
-    setIsEditModalOpen(true);
+  // Handle page changes
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handlePublishNews = async (id: number) => {
@@ -144,11 +95,6 @@ const News = () => {
         variant: "destructive",
       });
     }
-  };
-
-  // Handle page changes
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
   };
 
   const handleDeleteNews = async (id: number) => {
@@ -193,67 +139,13 @@ const News = () => {
           </h1>
           <p className="text-muted-foreground">Create and manage news articles</p>
         </div>
-        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary-dark">
-              <Plus className="h-4 w-4 mr-2" />
-              Create News
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
-            <DialogHeader>
-              <DialogTitle>Create News Article</DialogTitle>
-            </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <form id="create-news-form">
-                  <div className="space-y-2">
-                    <Label htmlFor="newsTitle">Title</Label>
-                    <Input id="newsTitle" name="title" placeholder="Enter news title..." required />
-                  </div>
-              <div className="space-y-2">
-                <Label htmlFor="newsContent">Content</Label>
-                <RichTextEditor
-                  value={createContent}
-                  onChange={setCreateContent}
-                  placeholder="Write your news content..."
-                  className="min-h-[200px]"
-                />
-              </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="newsStatus">Status</Label>
-                    <Select name="status" defaultValue="draft">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </form>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button 
-                  className="bg-primary hover:bg-primary-dark"
-                  onClick={() => {
-                    const formData = new FormData(document.getElementById('create-news-form') as HTMLFormElement);
-                    const newsData = {
-                      title: formData.get('title') as string,
-                      content: createContent,
-                      status: formData.get('status') as "draft" | "published"
-                    };
-                    handleCreateNews(newsData);
-                  }}
-                >
-                  Create News
-                </Button>
-              </div>
-          </DialogContent>
-        </Dialog>
+        <Button 
+          className="bg-primary hover:bg-primary-dark"
+          onClick={() => navigate("/admin/news/create")}
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Create News
+        </Button>
       </div>
 
       {/* Filters and Search */}
@@ -340,7 +232,7 @@ const News = () => {
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleOpenEditModal(newsItem)}
+                            onClick={() => navigate(`/admin/news/edit/${newsItem.id}`)}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -458,69 +350,6 @@ const News = () => {
         </div>
       )}
 
-      {/* Edit News Modal */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle>Edit News Article</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <form id="edit-news-form">
-              <div className="space-y-2">
-                <Label htmlFor="editNewsTitle">Title</Label>
-                <Input 
-                  id="editNewsTitle" 
-                  name="title" 
-                  placeholder="Enter news title..." 
-                  defaultValue={selectedNews?.title || ""}
-                  required 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="editNewsContent">Content</Label>
-                <RichTextEditor
-                  value={editContent}
-                  onChange={setEditContent}
-                  placeholder="Write your news content..."
-                  className="min-h-[200px]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="editNewsStatus">Status</Label>
-                <Select name="status" defaultValue={selectedNews?.status || "draft"}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </form>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              className="bg-primary hover:bg-primary-dark"
-              onClick={() => {
-                const formData = new FormData(document.getElementById('edit-news-form') as HTMLFormElement);
-                const newsData = {
-                  title: formData.get('title') as string,
-                  content: editContent,
-                  status: formData.get('status') as "draft" | "published" | "archived"
-                };
-                handleEditNews(newsData);
-              }}
-            >
-              Update News
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

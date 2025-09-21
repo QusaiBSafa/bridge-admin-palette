@@ -18,6 +18,10 @@ import Events from "./pages/admin/Events";
 import Profile from "./pages/admin/Profile";
 import Referrals from "./pages/admin/Referrals";
 import ReferralDetails from "./pages/admin/ReferralDetails";
+import CreatePost from "./pages/admin/CreatePost";
+import EditPost from "./pages/admin/EditPost";
+import CreateNews from "./pages/admin/CreateNews";
+import EditNews from "./pages/admin/EditNews";
 
 const queryClient = new QueryClient();
 
@@ -78,6 +82,26 @@ const App = () => (
           <Route path="/admin/referrals/:userId" element={
             <ProtectedRoute>
               <AdminLayout><ReferralDetails /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/posts/create" element={
+            <ProtectedRoute>
+              <AdminLayout><CreatePost /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/posts/edit/:postId" element={
+            <ProtectedRoute>
+              <AdminLayout><EditPost /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/news/create" element={
+            <ProtectedRoute>
+              <AdminLayout><CreateNews /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/news/edit/:newsId" element={
+            <ProtectedRoute>
+              <AdminLayout><EditNews /></AdminLayout>
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

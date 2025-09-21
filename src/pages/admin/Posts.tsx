@@ -1,33 +1,26 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { FileText, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
 import { postsApi, Post as PostType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const Posts = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
   const [posts, setPosts] = useState<PostType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalPosts, setTotalPosts] = useState(0);
   const limit = 10;
-  const [createContent, setCreateContent] = useState("");
-  const [editContent, setEditContent] = useState("");
   const { toast } = useToast();
 
   // Fetch posts
@@ -82,51 +75,9 @@ const Posts = () => {
     }
   }, [searchTerm, statusFilter]);
 
-  const handleCreatePost = async (postData: Partial<PostType>) => {
-    try {
-      await postsApi.create(postData);
-      toast({
-        title: "Success",
-        description: "Post created successfully",
-      });
-      setIsCreateModalOpen(false);
-      setCreateContent("");
-      fetchPosts();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create post",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleEditPost = async (postData: Partial<PostType>) => {
-    if (!selectedPost) return;
-    
-    try {
-      await postsApi.update(selectedPost.id, postData);
-      toast({
-        title: "Success",
-        description: "Post updated successfully",
-      });
-      setIsEditModalOpen(false);
-      setSelectedPost(null);
-      setEditContent("");
-      fetchPosts();
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update post",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleOpenEditModal = (post: PostType) => {
-    setSelectedPost(post);
-    setEditContent(post.content || "");
-    setIsEditModalOpen(true);
+  // Remove client-side filtering since it's now handled server-side
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handlePublishPost = async (id: number) => {
@@ -163,11 +114,6 @@ const Posts = () => {
     }
   };
 
-  // Remove client-side filtering since it's now handled server-side
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case "published": return "bg-green-100 text-green-800";
@@ -193,67 +139,13 @@ const Posts = () => {
           </h1>
           <p className="text-muted-foreground">Create and manage community posts</p>
         </div>
-        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary-dark">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Post
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
-            <DialogHeader>
-              <DialogTitle>Create New Post</DialogTitle>
-            </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <form id="create-post-form">
-                  <div className="space-y-2">
-                    <Label htmlFor="postTitle">Title</Label>
-                    <Input id="postTitle" name="title" placeholder="Enter post title..." required />
-                  </div>
-              <div className="space-y-2">
-                <Label htmlFor="postContent">Content</Label>
-                <RichTextEditor
-                  value={createContent}
-                  onChange={setCreateContent}
-                  placeholder="Write your post content..."
-                  className="min-h-[200px]"
-                />
-              </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="postStatus">Status</Label>
-                    <Select name="status" defaultValue="draft">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="draft">Draft</SelectItem>
-                        <SelectItem value="published">Published</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </form>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button 
-                  className="bg-primary hover:bg-primary-dark"
-                  onClick={() => {
-                    const formData = new FormData(document.getElementById('create-post-form') as HTMLFormElement);
-                    const postData = {
-                      title: formData.get('title') as string,
-                      content: createContent,
-                      status: formData.get('status') as "draft" | "published"
-                    };
-                    handleCreatePost(postData);
-                  }}
-                >
-                  Create Post
-                </Button>
-              </div>
-          </DialogContent>
-        </Dialog>
+        <Button 
+          className="bg-primary hover:bg-primary-dark"
+          onClick={() => navigate("/admin/posts/create")}
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Create Post
+        </Button>
       </div>
 
       {/* Filters and Search */}
@@ -340,7 +232,7 @@ const Posts = () => {
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleOpenEditModal(post)}
+                            onClick={() => navigate(`/admin/posts/edit/${post.id}`)}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -458,69 +350,6 @@ const Posts = () => {
         </div>
       )}
 
-      {/* Edit Post Modal */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-[600px]" onPointerDownOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle>Edit Post</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <form id="edit-post-form">
-              <div className="space-y-2">
-                <Label htmlFor="editPostTitle">Title</Label>
-                <Input 
-                  id="editPostTitle" 
-                  name="title" 
-                  placeholder="Enter post title..." 
-                  defaultValue={selectedPost?.title || ""}
-                  required 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="editPostContent">Content</Label>
-                <RichTextEditor
-                  value={editContent}
-                  onChange={setEditContent}
-                  placeholder="Write your post content..."
-                  className="min-h-[200px]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="editPostStatus">Status</Label>
-                <Select name="status" defaultValue={selectedPost?.status || "draft"}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </form>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              className="bg-primary hover:bg-primary-dark"
-              onClick={() => {
-                const formData = new FormData(document.getElementById('edit-post-form') as HTMLFormElement);
-                const postData = {
-                  title: formData.get('title') as string,
-                  content: editContent,
-                  status: formData.get('status') as "draft" | "published" | "archived"
-                };
-                handleEditPost(postData);
-              }}
-            >
-              Update Post
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

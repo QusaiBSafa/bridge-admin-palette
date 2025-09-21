@@ -67,6 +67,11 @@ const EditNews = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("Form submission triggered:", { 
+      timestamp: new Date().toISOString(),
+      title: formData.title,
+      contentLength: content.length 
+    });
     
     if (!formData.title.trim()) {
       toast({

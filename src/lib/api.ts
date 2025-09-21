@@ -100,6 +100,32 @@ class ApiClient {
   async delete<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: "DELETE" });
   }
+
+  async upload<T>(endpoint: string, formData: FormData): Promise<T> {
+    const token = getAuthToken();
+    
+    const config: RequestInit = {
+      method: "POST",
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: formData,
+    };
+
+    const response = await fetch(`${this.baseURL}${endpoint}`, config);
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        handleLogout();
+        throw new Error("Session expired. Please login again.");
+      }
+
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return response.json();
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);
@@ -431,4 +457,63 @@ export const referralsApi = {
   
   getReferredUsers: (userIdOrCode: string | number, params?: { page?: number; limit?: number }): Promise<{ data: PaginatedReferredUsers }> =>
     apiClient.get(`/admin/referrals/users/${userIdOrCode}`, { params }),
+};
+
+// File Management Types
+export interface UploadedFile {
+  filePath: string;
+  fileUrl: string;
+  originalName: string;
+  size: number;
+  mimetype: string;
+}
+
+export interface FileUploadResponse {
+  success: boolean;
+  message: string;
+  data: UploadedFile;
+}
+
+export interface FileDeleteResponse {
+  success: boolean;
+  message: string;
+}
+
+export const filesApi = {
+  upload: (file: File, folder?: string): Promise<FileUploadResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folder) {
+      formData.append('folder', folder);
+    }
+    return apiClient.upload('/admin/files/upload', formData);
+  },
+
+  uploadMultiple: (files: File[], folder?: string): Promise<{
+    success: boolean;
+    message: string;
+    data: UploadedFile[];
+  }> => {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('files', file);
+    });
+    if (folder) {
+      formData.append('folder', folder);
+    }
+    return apiClient.upload('/admin/files/upload-multiple', formData);
+  },
+
+  delete: (filePath: string): Promise<FileDeleteResponse> =>
+    apiClient.delete(`/admin/files/delete/${encodeURIComponent(filePath)}`),
+
+  getUrl: (filePath: string): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      filePath: string;
+      fileUrl: string;
+    };
+  }> =>
+    apiClient.get(`/admin/files/url/${encodeURIComponent(filePath)}`),
 };

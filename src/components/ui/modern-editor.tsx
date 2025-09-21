@@ -8,7 +8,9 @@ import Color from '@tiptap/extension-color'
 import { Button } from './button'
 import { Separator } from './separator'
 import { Input } from './input'
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
+import { filesApi } from '@/lib/api'
+import { useToast } from '@/components/ui/use-toast'
 import {
   Bold,
   Italic,
@@ -49,7 +51,10 @@ const ModernEditor = ({
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showLinkDialog, setShowLinkDialog] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadedImages, setUploadedImages] = useState<Set<string>>(new Set())
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { toast } = useToast()
 
   const editor = useEditor({
     extensions: [
@@ -77,27 +82,160 @@ const ModernEditor = ({
     ],
     content,
     onUpdate: ({ editor }) => {
-      onChange?.(editor.getHTML())
+      const newContent = editor.getHTML()
+      onChange?.(newContent)
+      
+      // Track which images are currently in the content
+      const currentImages = new Set<string>()
+      const doc = new DOMParser().parseFromString(newContent, 'text/html')
+      const imgElements = doc.querySelectorAll('img')
+      
+      imgElements.forEach(img => {
+        const src = img.getAttribute('src')
+        if (src && src.includes('/files/')) {
+          // Extract file path from URL
+          const urlParts = src.split('/files/')
+          if (urlParts.length > 1) {
+            currentImages.add(urlParts[1])
+          }
+        }
+      })
+      
+      // Find images that were removed
+      const removedImages = Array.from(uploadedImages).filter(path => !currentImages.has(path))
+      
+      // Delete removed images from server
+      removedImages.forEach(async (filePath) => {
+        try {
+          await filesApi.delete(filePath)
+          setUploadedImages(prev => {
+            const newSet = new Set(prev)
+            newSet.delete(filePath)
+            return newSet
+          })
+        } catch (error) {
+          console.error('Failed to delete image:', error)
+        }
+      })
     },
     editable: !disabled,
   })
 
-  const addImage = useCallback(() => {
+  // Track images in initial content
+  useEffect(() => {
+    if (content) {
+      const doc = new DOMParser().parseFromString(content, 'text/html')
+      const imgElements = doc.querySelectorAll('img')
+      const initialImages = new Set<string>()
+      
+      imgElements.forEach(img => {
+        const src = img.getAttribute('src')
+        if (src && src.includes('/files/')) {
+          const urlParts = src.split('/files/')
+          if (urlParts.length > 1) {
+            initialImages.add(urlParts[1])
+          }
+        }
+      })
+      
+      setUploadedImages(initialImages)
+    }
+  }, [content])
+
+  const uploadImage = useCallback(async (file: File) => {
     if (!editor) return
-    
+
+    setIsUploading(true)
+    try {
+      const response = await filesApi.upload(file, 'NEWS')
+      const { fileUrl, filePath } = response.data
+
+      // Add image to editor
+      editor.chain().focus().setImage({ src: fileUrl }).run()
+
+      // Track uploaded image
+      setUploadedImages(prev => new Set([...prev, filePath]))
+
+      toast({
+        title: "Success",
+        description: "Image uploaded successfully",
+      })
+    } catch (error) {
+      console.error('Failed to upload image:', error)
+      toast({
+        title: "Error",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsUploading(false)
+    }
+  }, [editor, toast])
+
+  const addImage = useCallback(() => {
+    if (!editor || isUploading) return
     fileInputRef.current?.click()
-  }, [editor])
+  }, [editor, isUploading])
 
   const handleImageUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file || !editor) return
+    if (!file) return
 
-    const reader = new FileReader()
-    reader.onload = () => {
-      editor.chain().focus().setImage({ src: reader.result as string }).run()
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Error",
+        description: "Please select a valid image file",
+        variant: "destructive",
+      })
+      return
     }
-    reader.readAsDataURL(file)
-  }, [editor])
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "Image size must be less than 10MB",
+        variant: "destructive",
+      })
+      return
+    }
+
+    uploadImage(file)
+    
+    // Clear the input
+    if (event.target) {
+      event.target.value = ''
+    }
+  }, [uploadImage, toast])
+
+  // Handle drag and drop
+  const handleDrop = useCallback((event: React.DragEvent) => {
+    event.preventDefault()
+    
+    if (!editor || isUploading) return
+
+    const files = Array.from(event.dataTransfer.files)
+    const imageFiles = files.filter(file => file.type.startsWith('image/'))
+
+    if (imageFiles.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please drop image files only",
+        variant: "destructive",
+      })
+      return
+    }
+
+    // Upload first image file
+    if (imageFiles[0]) {
+      uploadImage(imageFiles[0])
+    }
+  }, [editor, isUploading, uploadImage, toast])
+
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault()
+  }, [])
 
   const setLink = useCallback(() => {
     if (!editor) return
@@ -415,6 +553,7 @@ const ModernEditor = ({
               e.preventDefault();
               addImage();
             }}
+            disabled={isUploading}
             className="h-8 w-8 p-0"
           >
             <ImageIcon className="h-4 w-4" />
@@ -423,7 +562,11 @@ const ModernEditor = ({
       </div>
 
       {/* Editor Content */}
-      <div className="relative p-4 min-h-[200px] focus-within:outline-none">
+      <div 
+        className="relative p-4 min-h-[200px] focus-within:outline-none"
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+      >
         <EditorContent 
           editor={editor}
           className="focus:outline-none [&_.ProseMirror]:outline-none [&_.ProseMirror]:border-none [&_.ProseMirror]:min-h-[180px] [&_.ProseMirror]:text-foreground [&_.ProseMirror_p]:mb-2 [&_.ProseMirror_h1]:text-2xl [&_.ProseMirror_h1]:font-bold [&_.ProseMirror_h1]:mb-3 [&_.ProseMirror_h2]:text-xl [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_h2]:mb-2 [&_.ProseMirror_h3]:text-lg [&_.ProseMirror_h3]:font-medium [&_.ProseMirror_h3]:mb-2 [&_.ProseMirror_ul]:ml-4 [&_.ProseMirror_ol]:ml-4 [&_.ProseMirror_li]:mb-1 [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-border [&_.ProseMirror_blockquote]:pl-4 [&_.ProseMirror_blockquote]:italic [&_.ProseMirror_code]:bg-muted [&_.ProseMirror_code]:px-1 [&_.ProseMirror_code]:rounded"
@@ -431,6 +574,14 @@ const ModernEditor = ({
         {editor.isEmpty && (
           <div className="absolute top-4 left-4 text-muted-foreground pointer-events-none">
             {placeholder}
+          </div>
+        )}
+        {isUploading && (
+          <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+            <div className="flex items-center gap-2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+              <span className="text-sm text-muted-foreground">Uploading image...</span>
+            </div>
           </div>
         )}
       </div>

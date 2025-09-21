@@ -2,10 +2,6 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
-import { Table } from '@tiptap/extension-table'
-import TableRow from '@tiptap/extension-table-row'
-import TableHeader from '@tiptap/extension-table-header'
-import TableCell from '@tiptap/extension-table-cell'
 import TextAlign from '@tiptap/extension-text-align'
 import { TextStyle } from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
@@ -28,7 +24,6 @@ import {
   Code,
   Link as LinkIcon,
   Image as ImageIcon,
-  Table as TableIcon,
   Type,
   Palette,
   Undo2,
@@ -74,12 +69,6 @@ const ModernEditor = ({
           class: 'text-primary underline',
         },
       }),
-      Table.configure({
-        resizable: true,
-      }),
-      TableRow,
-      TableHeader,
-      TableCell,
       TextAlign.configure({
         types: ['heading', 'paragraph'],
       }),
@@ -132,7 +121,7 @@ const ModernEditor = ({
 
   const addTable = useCallback(() => {
     if (!editor) return
-    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+    // Table functionality removed for now
   }, [editor])
 
   if (!editor) {
@@ -355,14 +344,6 @@ const ModernEditor = ({
             className="h-8 w-8 p-0"
           >
             <ImageIcon className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={addTable}
-            className="h-8 w-8 p-0"
-          >
-            <TableIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>

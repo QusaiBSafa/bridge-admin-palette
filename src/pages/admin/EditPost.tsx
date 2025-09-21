@@ -35,7 +35,13 @@ const EditPost = () => {
     
     setIsFetching(true);
     try {
-      const post = await postsApi.getById(parseInt(postId));
+      // First try to get all posts and find the one we need
+      const response = await postsApi.getAll({ page: 1, limit: 100 });
+      const post = response.data.items.find(p => p.id === parseInt(postId));
+      
+      if (!post) {
+        throw new Error("Post not found");
+      }
       
       setFormData({
         title: post.title || "",
@@ -43,6 +49,7 @@ const EditPost = () => {
       });
       setContent(post.content || "");
     } catch (error: any) {
+      console.error("Failed to fetch post:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to fetch post",

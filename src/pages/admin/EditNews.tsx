@@ -35,7 +35,13 @@ const EditNews = () => {
     
     setIsFetching(true);
     try {
-      const news = await newsApi.getById(parseInt(newsId));
+      // First try to get all news and find the one we need
+      const response = await newsApi.getAll({ page: 1, limit: 100 });
+      const news = response.data.items.find(n => n.id === parseInt(newsId));
+      
+      if (!news) {
+        throw new Error("News article not found");
+      }
       
       setFormData({
         title: news.title || "",
@@ -43,6 +49,7 @@ const EditNews = () => {
       });
       setContent(news.content || "");
     } catch (error: any) {
+      console.error("Failed to fetch news:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to fetch news",

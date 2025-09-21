@@ -68,8 +68,19 @@ class ApiClient {
     return response.json();
   }
 
-  async get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "GET" });
+  async get<T>(endpoint: string, options?: { params?: Record<string, any> }): Promise<T> {
+    let url = endpoint;
+    if (options?.params) {
+      const queryString = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(options.params).filter(([_, value]) => value !== undefined && value !== null)
+        )
+      ).toString();
+      if (queryString) {
+        url = `${endpoint}${endpoint.includes('?') ? '&' : '?'}${queryString}`;
+      }
+    }
+    return this.request<T>(url, { method: "GET" });
   }
 
   async post<T>(endpoint: string, data?: any): Promise<T> {
@@ -357,6 +368,45 @@ export const settingsApi = {
     apiClient.delete(`/admin/settings/${key}`),
 };
 
+// Referrals API Types
+export interface ReferralStats {
+  referrerCount: number;
+  totalReferralsCount: number;
+}
+
+export interface ReferralUser {
+  userID: number;
+  name: string;
+  referralsCount: number;
+}
+
+export interface ReferredUser {
+  userID: number;
+  name: string;
+  dateCreated: string;
+  status: 'active' | 'inactive';
+}
+
+export interface PaginatedReferralUsers {
+  items: ReferralUser[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface PaginatedReferredUsers {
+  items: ReferredUser[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export const dashboardApi = {
   getStats: (params?: { startDate?: string; endDate?: string }): Promise<{ 
     data: { 
@@ -370,4 +420,15 @@ export const dashboardApi = {
     const queryString = params ? `?${new URLSearchParams(params as any).toString()}` : "";
     return apiClient.get(`/admin/dashboard/stats${queryString}`);
   },
+};
+
+export const referralsApi = {
+  getStats: (): Promise<{ data: ReferralStats }> =>
+    apiClient.get('/admin/referrals/stats'),
+  
+  getUsers: (params?: { search?: string; page?: number; limit?: number }): Promise<{ data: PaginatedReferralUsers }> =>
+    apiClient.get('/admin/referrals/users', { params }),
+  
+  getReferredUsers: (userIdOrCode: string | number, params?: { page?: number; limit?: number }): Promise<{ data: PaginatedReferredUsers }> =>
+    apiClient.get(`/admin/referrals/users/${userIdOrCode}`, { params }),
 };

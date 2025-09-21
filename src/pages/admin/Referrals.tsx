@@ -4,58 +4,40 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Users, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
-// Dummy data for referrals
-const dummyReferralData = [
-  {
-    userId: "USER001",
-    name: "John Smith",
-    referralCount: 25
-  },
-  {
-    userId: "USER002", 
-    name: "Sarah Johnson",
-    referralCount: 18
-  },
-  {
-    userId: "USER003",
-    name: "Mike Davis", 
-    referralCount: 32
-  },
-  {
-    userId: "USER004",
-    name: "Emily Chen",
-    referralCount: 12
-  },
-  {
-    userId: "USER005",
-    name: "David Wilson",
-    referralCount: 41
-  },
-  {
-    userId: "USER006",
-    name: "Lisa Brown",
-    referralCount: 7
-  },
-  {
-    userId: "USER007",
-    name: "Robert Taylor",
-    referralCount: 23
-  },
-  {
-    userId: "USER008",
-    name: "Jessica Garcia",
-    referralCount: 15
-  }
-];
+import { useEffect, useState } from "react";
+import { referralsApi, ReferralStats, ReferralUser } from "@/lib/api";
 
 export default function Referrals() {
   const navigate = useNavigate();
-  
-  const totalReferrers = dummyReferralData.length;
-  const totalReferrals = dummyReferralData.reduce((sum, user) => sum + user.referralCount, 0);
+  const [stats, setStats] = useState<ReferralStats>({ referrerCount: 0, totalReferralsCount: 0 });
+  const [users, setUsers] = useState<ReferralUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const handleViewReferrals = (userId: string) => {
+  useEffect(() => {
+    fetchData();
+  }, [page]);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [statsResponse, usersResponse] = await Promise.all([
+        referralsApi.getStats(),
+        referralsApi.getUsers({ page, limit: 10 })
+      ]);
+      
+      setStats(statsResponse.data);
+      setUsers(usersResponse.data.items);
+      setTotalPages(usersResponse.data.pagination.totalPages);
+    } catch (error) {
+      console.error('Failed to fetch referrals data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleViewReferrals = (userId: number) => {
     navigate(`/admin/referrals/${userId}`);
   };
 
@@ -76,7 +58,7 @@ export default function Referrals() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalReferrers}</div>
+            <div className="text-2xl font-bold">{loading ? "..." : stats.referrerCount}</div>
             <p className="text-xs text-muted-foreground">Active referrers</p>
           </CardContent>
         </Card>
@@ -87,7 +69,7 @@ export default function Referrals() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalReferrals}</div>
+            <div className="text-2xl font-bold">{loading ? "..." : stats.totalReferralsCount}</div>
             <p className="text-xs text-muted-foreground">Users referred</p>
           </CardContent>
         </Card>
@@ -102,38 +84,44 @@ export default function Referrals() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Referrals Count</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dummyReferralData.map((user) => (
-                <TableRow key={user.userId}>
-                  <TableCell className="font-medium">{user.userId}</TableCell>
-                  <TableCell>{user.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {user.referralCount} users
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleViewReferrals(user.userId)}
-                    >
-                      View Details
-                    </Button>
-                  </TableCell>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <div className="text-muted-foreground">Loading...</div>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User ID</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Referrals Count</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => (
+                  <TableRow key={user.userID}>
+                    <TableCell className="font-medium">{user.userID}</TableCell>
+                    <TableCell>{user.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {user.referralsCount} users
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewReferrals(user.userID)}
+                      >
+                        View Details
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

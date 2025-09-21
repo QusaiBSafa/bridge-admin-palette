@@ -4,63 +4,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, User, Calendar, Hash } from "lucide-react";
-
-// Dummy data for referred users
-const getReferredUsers = (referrerId: string) => {
-  const baseUsers = [
-    { id: "REF001", name: "Alex Johnson", createdAt: "2024-01-15", status: "Active" },
-    { id: "REF002", name: "Maria Garcia", createdAt: "2024-01-18", status: "Active" },
-    { id: "REF003", name: "Tom Wilson", createdAt: "2024-01-22", status: "Pending" },
-    { id: "REF004", name: "Emma Davis", createdAt: "2024-01-25", status: "Active" },
-    { id: "REF005", name: "James Brown", createdAt: "2024-02-01", status: "Active" },
-    { id: "REF006", name: "Sofia Rodriguez", createdAt: "2024-02-05", status: "Inactive" },
-    { id: "REF007", name: "Daniel Lee", createdAt: "2024-02-10", status: "Active" },
-    { id: "REF008", name: "Olivia Martinez", createdAt: "2024-02-15", status: "Active" },
-    { id: "REF009", name: "Ryan Taylor", createdAt: "2024-02-18", status: "Pending" },
-    { id: "REF010", name: "Isabella Clark", createdAt: "2024-02-22", status: "Active" }
-  ];
-
-  // Return different number of users based on referrer ID
-  const userCounts = {
-    "USER001": 8,
-    "USER002": 6,
-    "USER003": 10,
-    "USER004": 4,
-    "USER005": 10,
-    "USER006": 3,
-    "USER007": 7,
-    "USER008": 5
-  };
-
-  const count = userCounts[referrerId as keyof typeof userCounts] || 5;
-  return baseUsers.slice(0, count).map((user, index) => ({
-    ...user,
-    id: `${referrerId}_REF${(index + 1).toString().padStart(3, '0')}`
-  }));
-};
-
-const getReferrerInfo = (referrerId: string) => {
-  const referrers = {
-    "USER001": { name: "John Smith", totalReferrals: 25 },
-    "USER002": { name: "Sarah Johnson", totalReferrals: 18 },
-    "USER003": { name: "Mike Davis", totalReferrals: 32 },
-    "USER004": { name: "Emily Chen", totalReferrals: 12 },
-    "USER005": { name: "David Wilson", totalReferrals: 41 },
-    "USER006": { name: "Lisa Brown", totalReferrals: 7 },
-    "USER007": { name: "Robert Taylor", totalReferrals: 23 },
-    "USER008": { name: "Jessica Garcia", totalReferrals: 15 }
-  };
-
-  return referrers[referrerId as keyof typeof referrers] || { name: "Unknown User", totalReferrals: 0 };
-};
+import { useEffect, useState } from "react";
+import { referralsApi, ReferredUser } from "@/lib/api";
 
 const getStatusColor = (status: string) => {
-  switch (status) {
-    case "Active":
+  switch (status.toLowerCase()) {
+    case "active":
       return "default";
-    case "Pending":
-      return "secondary";
-    case "Inactive":
+    case "inactive":
       return "destructive";
     default:
       return "outline";
@@ -70,13 +21,31 @@ const getStatusColor = (status: string) => {
 export default function ReferralDetails() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
+  const [referredUsers, setReferredUsers] = useState<ReferredUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   
   if (!userId) {
     return <div>User ID not found</div>;
   }
 
-  const referrerInfo = getReferrerInfo(userId);
-  const referredUsers = getReferredUsers(userId);
+  useEffect(() => {
+    fetchReferredUsers();
+  }, [userId, page]);
+
+  const fetchReferredUsers = async () => {
+    try {
+      setLoading(true);
+      const response = await referralsApi.getReferredUsers(userId, { page, limit: 10 });
+      setReferredUsers(response.data.items);
+      setTotalPages(response.data.pagination.totalPages);
+    } catch (error) {
+      console.error('Failed to fetch referred users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -105,18 +74,14 @@ export default function ReferralDetails() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">User ID</p>
               <p className="text-lg font-semibold">{userId}</p>
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Name</p>
-              <p className="text-lg font-semibold">{referrerInfo.name}</p>
-            </div>
-            <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Total Referrals</p>
-              <p className="text-lg font-semibold">{referrerInfo.totalReferrals}</p>
+              <p className="text-lg font-semibold">{referredUsers.length}</p>
             </div>
           </div>
         </CardContent>
@@ -130,37 +95,47 @@ export default function ReferralDetails() {
             Referred Users ({referredUsers.length})
           </CardTitle>
           <CardDescription>
-            Users who were referred by {referrerInfo.name}
+            Users who were referred by this user
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Date Created</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {referredUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.id}</TableCell>
-                  <TableCell>{user.name}</TableCell>
-                  <TableCell className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {new Date(user.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusColor(user.status)}>
-                      {user.status}
-                    </Badge>
-                  </TableCell>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <div className="text-muted-foreground">Loading...</div>
+            </div>
+          ) : referredUsers.length === 0 ? (
+            <div className="flex justify-center py-8">
+              <div className="text-muted-foreground">No referred users found</div>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User ID</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Date Created</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {referredUsers.map((user) => (
+                  <TableRow key={user.userID}>
+                    <TableCell className="font-medium">{user.userID}</TableCell>
+                    <TableCell>{user.name}</TableCell>
+                    <TableCell className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      {new Date(user.dateCreated).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusColor(user.status)}>
+                        {user.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

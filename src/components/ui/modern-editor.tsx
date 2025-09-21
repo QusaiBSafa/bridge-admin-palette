@@ -307,8 +307,8 @@ const ModernEditor = ({
             <Palette className="h-4 w-4" />
           </Button>
           {showColorPicker && (
-            <div className="absolute top-full mt-1 left-0 z-10 bg-background border border-border rounded-lg p-2 shadow-lg">
-              <div className="grid grid-cols-4 gap-1">
+            <div className="absolute top-full mt-1 left-0 z-10 bg-background border border-border rounded-lg p-3 shadow-lg min-w-[200px]">
+              <div className="grid grid-cols-6 gap-2">
                 {colors.map((color) => (
                   <button
                     key={color}
@@ -316,11 +316,21 @@ const ModernEditor = ({
                       editor.chain().focus().setColor(color).run()
                       setShowColorPicker(false)
                     }}
-                    className="w-6 h-6 rounded border border-border hover:scale-110 transition-transform"
+                    className="w-8 h-8 rounded-md border-2 border-border hover:border-primary hover:scale-105 transition-all duration-200 shadow-sm"
                     style={{ backgroundColor: color }}
+                    title={color}
                   />
                 ))}
               </div>
+              <button
+                onClick={() => {
+                  editor.chain().focus().unsetColor().run()
+                  setShowColorPicker(false)
+                }}
+                className="mt-2 w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Remove Color
+              </button>
             </div>
           )}
         </div>
@@ -349,13 +359,13 @@ const ModernEditor = ({
       </div>
 
       {/* Editor Content */}
-      <div className="prose prose-sm max-w-none p-4 min-h-[200px] focus-within:outline-none">
+      <div className="relative p-4 min-h-[200px] focus-within:outline-none">
         <EditorContent 
           editor={editor}
-          className="focus:outline-none"
+          className="focus:outline-none [&_.ProseMirror]:outline-none [&_.ProseMirror]:border-none [&_.ProseMirror]:min-h-[180px] [&_.ProseMirror]:text-foreground [&_.ProseMirror_p]:mb-2 [&_.ProseMirror_h1]:text-2xl [&_.ProseMirror_h1]:font-bold [&_.ProseMirror_h1]:mb-3 [&_.ProseMirror_h2]:text-xl [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_h2]:mb-2 [&_.ProseMirror_h3]:text-lg [&_.ProseMirror_h3]:font-medium [&_.ProseMirror_h3]:mb-2 [&_.ProseMirror_ul]:ml-4 [&_.ProseMirror_ol]:ml-4 [&_.ProseMirror_li]:mb-1 [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-border [&_.ProseMirror_blockquote]:pl-4 [&_.ProseMirror_blockquote]:italic [&_.ProseMirror_code]:bg-muted [&_.ProseMirror_code]:px-1 [&_.ProseMirror_code]:rounded"
         />
         {editor.isEmpty && (
-          <div className="absolute top-20 left-4 text-muted-foreground pointer-events-none">
+          <div className="absolute top-4 left-4 text-muted-foreground pointer-events-none">
             {placeholder}
           </div>
         )}

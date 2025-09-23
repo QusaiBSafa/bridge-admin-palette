@@ -52,11 +52,15 @@ const CreateEvent = () => {
   const onSubmit = async (data: EventFormData) => {
     setIsLoading(true);
     try {
-      const eventData: Partial<Event> = {
-        ...data,
+      const eventData = {
+        title: data.title,
+        content: data.content,
+        summary: data.summary,
+        category: data.category as 'Workshop' | 'Conference' | 'Webinar' | 'Training' | 'Meetup' | 'Seminar' | 'Other',
         tags: data.tags.split(",").map(tag => tag.trim()).filter(Boolean),
         eventDate: data.eventDate.toISOString(),
         meetingLink: data.meetingLink || undefined,
+        status: data.status as 'draft' | 'published' | 'archived',
       };
 
       await eventsApi.create(eventData);

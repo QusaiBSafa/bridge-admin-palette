@@ -61,12 +61,13 @@ const EditEvent = () => {
 
       try {
         setIsLoadingEvent(true);
-        const eventData = await eventsApi.getById(parseInt(id));
+        const response = await eventsApi.getById(parseInt(id));
+        const eventData = response.data.event;
         setEvent(eventData);
         
         form.reset({
           title: eventData.title,
-          summary: eventData.summary,
+          summary: eventData.summary || "",
           content: eventData.content,
           category: eventData.category,
           tags: eventData.tags.join(", "),
@@ -91,11 +92,15 @@ const EditEvent = () => {
 
     setIsLoading(true);
     try {
-      const eventData: Partial<Event> = {
-        ...data,
+      const eventData = {
+        title: data.title,
+        content: data.content,
+        summary: data.summary,
+        category: data.category as 'Workshop' | 'Conference' | 'Webinar' | 'Training' | 'Meetup' | 'Seminar' | 'Other',
         tags: data.tags.split(",").map(tag => tag.trim()).filter(Boolean),
         eventDate: data.eventDate.toISOString(),
         meetingLink: data.meetingLink || undefined,
+        status: data.status as 'draft' | 'published' | 'archived',
       };
 
       await eventsApi.update(event.id, eventData);

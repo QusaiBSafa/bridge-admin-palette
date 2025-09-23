@@ -51,8 +51,8 @@ const EventDetail = () => {
 
       try {
         setIsLoading(true);
-        const eventData = await eventsApi.getById(parseInt(id));
-        setEvent(eventData);
+        const response = await eventsApi.getById(parseInt(id));
+        setEvent(response.data.event);
       } catch (error) {
         console.error("Error fetching event:", error);
         toast.error("Failed to load event");
@@ -71,7 +71,7 @@ const EventDetail = () => {
     try {
       setIsLoadingRegistrations(true);
       const response = await eventsApi.getRegistrations(parseInt(id));
-      setRegistrations(response.data.items);
+      setRegistrations(response.data.registrations);
     } catch (error) {
       console.error("Error fetching registrations:", error);
       toast.error("Failed to load registrations");
@@ -349,7 +349,7 @@ const EventDetail = () => {
                         </TableCell>
                         <TableCell>{registration.user.email}</TableCell>
                         <TableCell>{registration.user.mobileNumber || "N/A"}</TableCell>
-                        <TableCell>{format(new Date(registration.registeredAt), "PPP p")}</TableCell>
+                        <TableCell>{format(new Date(registration.registrationDate), "PPP p")}</TableCell>
                         <TableCell>
                           <Badge 
                             variant={registration.status === "registered" ? "default" : "secondary"}

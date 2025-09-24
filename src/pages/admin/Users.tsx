@@ -178,6 +178,18 @@ const Users = () => {
     }
   };
 
+  const getStatusRowColor = (status: string) => {
+    switch (status) {
+      case "Active": return "bg-green-50 hover:bg-green-100";
+      case "Pending": return "bg-yellow-50 hover:bg-yellow-100";
+      case "Inactive": return "bg-gray-50 hover:bg-gray-100";
+      case "Terminated": return "bg-red-50 hover:bg-red-100";
+      case "Suspended": return "bg-orange-50 hover:bg-orange-100";
+      case "Deleted": return "bg-red-100 hover:bg-red-150";
+      default: return "bg-gray-50 hover:bg-gray-100";
+    }
+  };
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -262,7 +274,7 @@ const Users = () => {
                   {users && users.length > 0 ? users.map((user) => (
                     <TableRow 
                       key={user.id} 
-                      className="cursor-pointer hover:bg-muted/50"
+                      className={`cursor-pointer transition-colors ${getStatusRowColor(user.status || (user.active ? "Active" : "Inactive"))}`}
                       onClick={() => navigate(`/admin/users/${user.id}`)}
                     >
                       <TableCell className="font-medium">

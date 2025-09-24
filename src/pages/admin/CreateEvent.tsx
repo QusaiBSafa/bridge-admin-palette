@@ -197,21 +197,74 @@ const CreateEvent = () => {
                                 {field.value ? (
                                   format(field.value, "PPP p")
                                 ) : (
-                                  <span>Pick event date</span>
+                                  <span>Pick event date & time</span>
                                 )}
                                 <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
-                              disabled={(date) => date < new Date()}
-                              initialFocus
-                              className="p-3 pointer-events-auto"
-                            />
+                            <div className="space-y-3">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={(date) => {
+                                  if (date) {
+                                    const currentDate = field.value || new Date();
+                                    const newDate = new Date(date);
+                                    newDate.setHours(currentDate.getHours());
+                                    newDate.setMinutes(currentDate.getMinutes());
+                                    field.onChange(newDate);
+                                  } else {
+                                    field.onChange(date);
+                                  }
+                                }}
+                                disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                                initialFocus
+                                className="p-3 pointer-events-auto"
+                              />
+                              <div className="border-t px-3 pb-3">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm font-medium">Time</span>
+                                </div>
+                                <div className="flex items-center gap-2 mt-2">
+                                  <select
+                                    value={field.value ? field.value.getHours() : 9}
+                                    onChange={(e) => {
+                                      const currentDate = field.value || new Date();
+                                      const newDate = new Date(currentDate);
+                                      newDate.setHours(parseInt(e.target.value));
+                                      field.onChange(newDate);
+                                    }}
+                                    className="flex h-8 w-16 rounded-md border border-input bg-background px-2 py-1 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                  >
+                                    {Array.from({ length: 24 }, (_, i) => (
+                                      <option key={i} value={i}>
+                                        {i.toString().padStart(2, '0')}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <span className="text-sm text-muted-foreground">:</span>
+                                  <select
+                                    value={field.value ? field.value.getMinutes() : 0}
+                                    onChange={(e) => {
+                                      const currentDate = field.value || new Date();
+                                      const newDate = new Date(currentDate);
+                                      newDate.setMinutes(parseInt(e.target.value));
+                                      field.onChange(newDate);
+                                    }}
+                                    className="flex h-8 w-16 rounded-md border border-input bg-background px-2 py-1 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                  >
+                                    {Array.from({ length: 60 }, (_, i) => (
+                                      <option key={i} value={i}>
+                                        {i.toString().padStart(2, '0')}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
                           </PopoverContent>
                         </Popover>
                         <FormMessage />

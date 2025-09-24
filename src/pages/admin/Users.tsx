@@ -42,7 +42,7 @@ const Users = () => {
         page: currentPage,
         limit: limit,
         ...(searchTerm && { search: searchTerm }),
-        ...(statusFilter !== "all" && { role: statusFilter })
+        ...(statusFilter !== "all" && { status: statusFilter })
       };
       
       console.log("Fetching users with params:", params);
@@ -159,6 +159,18 @@ const Users = () => {
     }
   };
 
+  const getStatusBadgeColor = (status: string) => {
+    switch (status) {
+      case "Active": return "bg-green-100 text-green-800";
+      case "Pending": return "bg-yellow-100 text-yellow-800";
+      case "Inactive": return "bg-gray-100 text-gray-800";
+      case "Terminated": return "bg-red-100 text-red-800";
+      case "Suspended": return "bg-orange-100 text-orange-800";
+      case "Deleted": return "bg-red-200 text-red-900";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -199,9 +211,13 @@ const Users = () => {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Members</SelectItem>
-                <SelectItem value="active">Active Only</SelectItem>
-                <SelectItem value="inactive">Inactive Only</SelectItem>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Pending">Pending</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+                <SelectItem value="Terminated">Terminated</SelectItem>
+                <SelectItem value="Suspended">Suspended</SelectItem>
+                <SelectItem value="Deleted">Deleted</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -230,7 +246,7 @@ const Users = () => {
                     <TableHead>Country</TableHead>
                     <TableHead>Referral Code</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Verified</TableHead>
+                    <TableHead>KYC Status</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
@@ -258,19 +274,14 @@ const Users = () => {
                         </code>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={user.active ? "default" : "secondary"}>
-                          {user.active ? "Active" : "Inactive"}
+                        <Badge className={getStatusBadgeColor(user.status || (user.active ? "Active" : "Inactive"))}>
+                          {user.status || (user.active ? "Active" : "Inactive")}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-1">
-                          <Badge variant={user.emailVerified ? "default" : "secondary"} className="text-xs">
-                            Email
-                          </Badge>
-                          <Badge variant={user.kycVerified ? "default" : "secondary"} className="text-xs">
-                            KYC
-                          </Badge>
-                        </div>
+                        <Badge variant={user.kycVerified ? "default" : "secondary"} className="text-xs">
+                          {user.kycVerified ? "KYC Verified" : "KYC Pending"}
+                        </Badge>
                       </TableCell>
                       <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>

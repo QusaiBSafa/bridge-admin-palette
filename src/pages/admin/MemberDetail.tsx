@@ -86,6 +86,18 @@ const MemberDetail = () => {
     }
   };
 
+  const getStatusBadgeColor = (status: string) => {
+    switch (status) {
+      case "Active": return "bg-green-100 text-green-800";
+      case "Pending": return "bg-yellow-100 text-yellow-800";
+      case "Inactive": return "bg-gray-100 text-gray-800";
+      case "Terminated": return "bg-red-100 text-red-800";
+      case "Suspended": return "bg-orange-100 text-orange-800";
+      case "Deleted": return "bg-red-200 text-red-900";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -201,7 +213,7 @@ const MemberDetail = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">Account Status</div>
-                <Badge variant={member.status === "Active" ? "default" : "secondary"}>
+                <Badge className={getStatusBadgeColor(member.status || (member.active ? "Active" : "Inactive"))}>
                   {member.status || (member.active ? "Active" : "Inactive")}
                 </Badge>
               </div>

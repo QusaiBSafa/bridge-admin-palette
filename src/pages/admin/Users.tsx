@@ -218,13 +218,13 @@ const Users = () => {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all" className="bg-white">All Statuses</SelectItem>
-                <SelectItem value="Active" className="bg-green-100 text-green-800">Active</SelectItem>
-                <SelectItem value="Pending" className="bg-yellow-100 text-yellow-800">Pending</SelectItem>
-                <SelectItem value="Inactive" className="bg-gray-100 text-gray-800">Inactive</SelectItem>
-                <SelectItem value="Terminated" className="bg-red-100 text-red-800">Terminated</SelectItem>
-                <SelectItem value="Suspended" className="bg-orange-100 text-orange-800">Suspended</SelectItem>
-                <SelectItem value="Deleted" className="bg-red-200 text-red-900">Deleted</SelectItem>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Pending">Pending</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+                <SelectItem value="Terminated">Terminated</SelectItem>
+                <SelectItem value="Suspended">Suspended</SelectItem>
+                <SelectItem value="Deleted">Deleted</SelectItem>
               </SelectContent>
             </Select>
           </div>

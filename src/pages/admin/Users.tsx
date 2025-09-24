@@ -168,16 +168,16 @@ const Users = () => {
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
             <UsersIcon className="h-8 w-8 text-primary" />
-            Users Management
+            Members Management
           </h1>
-          <p className="text-muted-foreground">Manage user accounts and permissions</p>
+          <p className="text-muted-foreground">Manage member accounts and permissions</p>
         </div>
       </div>
 
       {/* Filters and Search */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle className="text-lg">Filter Users</CardTitle>
+          <CardTitle className="text-lg">Filter Members</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-4">
@@ -185,7 +185,7 @@ const Users = () => {
               <div className="relative">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search users..."
+                  placeholder="Search members..."
                   className="pl-8"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -197,7 +197,7 @@ const Users = () => {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Users</SelectItem>
+                <SelectItem value="all">All Members</SelectItem>
                 <SelectItem value="active">Active Only</SelectItem>
                 <SelectItem value="inactive">Inactive Only</SelectItem>
               </SelectContent>
@@ -209,13 +209,13 @@ const Users = () => {
       {/* Users Table */}
       <Card className="border-primary/10">
         <CardHeader>
-          <CardTitle>Users ({totalUsers})</CardTitle>
+          <CardTitle>Members ({totalUsers})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2 text-muted-foreground">Loading users...</span>
+              <span className="ml-2 text-muted-foreground">Loading members...</span>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -290,7 +290,7 @@ const Users = () => {
                   )) : (
                     <TableRow>
                       <TableCell colSpan={9} className="text-center py-8">
-                        {isLoading ? "Loading..." : "No users found"}
+                        {isLoading ? "Loading..." : "No members found"}
                       </TableCell>
                     </TableRow>
                   )}

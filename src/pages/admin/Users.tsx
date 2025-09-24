@@ -137,13 +137,14 @@ const Users = () => {
       await usersApi.delete(userId);
       toast({
         title: "Success",
-        description: "User deleted successfully",
+        description: "Member status updated to Deleted",
       });
+      // Refresh the user list instead of removing from state
       fetchUsers();
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to delete user",
+        description: error.message || "Failed to delete member",
         variant: "destructive",
       });
     }

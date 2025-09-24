@@ -19,8 +19,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="text-primary" />
               <div>
-                <h2 className="text-lg font-semibold text-foreground">Admin Dashboard</h2>
-                <p className="text-sm text-muted-foreground">Manage your Bridge portal</p>
+                <h2 className="text-lg font-semibold text-foreground">Victory ASH Admin</h2>
+                <p className="text-sm text-muted-foreground">Manage your Victory portal</p>
               </div>
             </div>
             

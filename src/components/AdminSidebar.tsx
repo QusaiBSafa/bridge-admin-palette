@@ -70,7 +70,7 @@ export function AdminSidebar() {
             </div>
             {!collapsed && (
               <div>
-                <h1 className="text-lg font-bold">Bridge</h1>
+                <h1 className="text-lg font-bold">Victory ASH</h1>
                 <p className="text-xs text-sidebar-foreground/70">Admin Portal</p>
               </div>
             )}

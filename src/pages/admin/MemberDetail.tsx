@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { 
   User, 
   Mail, 
@@ -54,21 +55,19 @@ const MemberDetail = () => {
   const handleDelete = async () => {
     if (!member) return;
     
-    if (window.confirm("Are you sure you want to delete this member? This action cannot be undone.")) {
-      try {
-        await usersApi.delete(member.id);
-        toast({
-          title: "Success",
-          description: "Member deleted successfully",
-        });
-        navigate("/admin/users");
-      } catch (error: any) {
-        toast({
-          title: "Error",
-          description: error.message || "Failed to delete member",
-          variant: "destructive",
-        });
-      }
+    try {
+      await usersApi.delete(member.id);
+      toast({
+        title: "Success",
+        description: "Member status updated to Deleted",
+      });
+      navigate("/admin/users");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete member",
+        variant: "destructive",
+      });
     }
   };
 
@@ -142,10 +141,28 @@ const MemberDetail = () => {
             <Edit className="h-4 w-4 mr-2" />
             Edit Member
           </Button>
-          <Button variant="destructive" onClick={handleDelete}>
-            <Trash2 className="h-4 w-4 mr-2" />
-            Delete Member
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Member
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Member</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete this member? This will change their status to "Deleted" and cannot be easily undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 

@@ -224,6 +224,24 @@ const EventDetail = () => {
                       dangerouslySetInnerHTML={{ __html: event.content }}
                     />
                   </div>
+
+                  {event.coverImages && event.coverImages.length > 0 && (
+                    <div>
+                      <h3 className="font-semibold mb-2">Cover Images</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {event.coverImages.map((imageUrl, index) => (
+                          <div key={index} className="relative aspect-video rounded-lg overflow-hidden border bg-muted">
+                            <img
+                              src={imageUrl}
+                              alt={`Cover image ${index + 1} for ${event.title}`}
+                              className="w-full h-full object-cover hover:scale-105 transition-transform duration-300 cursor-pointer"
+                              onClick={() => window.open(imageUrl, '_blank')}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

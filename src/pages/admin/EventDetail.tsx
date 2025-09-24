@@ -191,7 +191,7 @@ const EventDetail = () => {
         <TabsList>
           <TabsTrigger value="details">Event Details</TabsTrigger>
           <TabsTrigger value="registrations">
-            Registrations ({event.registeredCount || registrations.length})
+            Registrations ({event.registeredCount || registrations?.length || 0})
           </TabsTrigger>
         </TabsList>
 
@@ -225,7 +225,7 @@ const EventDetail = () => {
                     />
                   </div>
 
-                  {event.coverImages && event.coverImages.length > 0 && (
+                  {event.coverImages && Array.isArray(event.coverImages) && event.coverImages.length > 0 && (
                     <div>
                       <h3 className="font-semibold mb-2">Cover Images</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -265,7 +265,7 @@ const EventDetail = () => {
                   <div className="flex items-center gap-2 text-sm">
                     <Users className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">Registered:</span>
-                    <span>{event.registeredCount || registrations.length} users</span>
+                    <span>{event.registeredCount || registrations?.length || 0} users</span>
                   </div>
 
                   {event.meetingLink && (
@@ -285,7 +285,7 @@ const EventDetail = () => {
                     </div>
                   )}
 
-                  {event.tags && event.tags.length > 0 && (
+                  {event.tags && Array.isArray(event.tags) && event.tags.length > 0 && (
                     <div>
                       <div className="flex items-center gap-2 text-sm mb-2">
                         <Tag className="h-4 w-4 text-muted-foreground" />
@@ -347,7 +347,7 @@ const EventDetail = () => {
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
-              ) : registrations.length > 0 ? (
+              ) : registrations && registrations.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>

@@ -198,25 +198,12 @@ const MemberDetail = () => {
           {/* Account Status */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Account Status</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">Account Status</div>
-                <Badge variant={member.active ? "default" : "secondary"}>
-                  {member.active ? "Active" : "Inactive"}
+                <Badge variant={member.status === "Active" ? "default" : "secondary"}>
+                  {member.status || (member.active ? "Active" : "Inactive")}
                 </Badge>
-              </div>
-              <div className="space-y-2">
-                <div className="text-sm text-muted-foreground">Email Verification</div>
-                <div className="flex items-center gap-2">
-                  {member.emailVerified ? (
-                    <CheckCircle className="h-4 w-4 text-green-600" />
-                  ) : (
-                    <XCircle className="h-4 w-4 text-red-600" />
-                  )}
-                  <span className={member.emailVerified ? "text-green-600" : "text-red-600"}>
-                    {member.emailVerified ? "Verified" : "Not Verified"}
-                  </span>
-                </div>
               </div>
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">KYC Verification</div>

@@ -140,6 +140,7 @@ export interface User {
   country?: string;
   role: "Owner" | "Admin" | "Publisher" | "Moderator" | "Analyst" | "User";
   active: boolean;
+  status?: "Active" | "Pending" | "Inactive" | "Terminated" | "Suspended" | "Deleted";
   emailVerified: boolean;
   kycVerified: boolean;
   referralCode?: string;

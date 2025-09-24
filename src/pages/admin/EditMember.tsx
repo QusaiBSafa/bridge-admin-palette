@@ -32,8 +32,7 @@ const EditMember = () => {
     mobileNumber: "",
     country: "",
     role: "User" as UserType['role'],
-    active: true,
-    emailVerified: false,
+    status: "Active" as "Active" | "Pending" | "Inactive" | "Terminated" | "Suspended" | "Deleted",
     kycVerified: false
   });
 
@@ -52,8 +51,7 @@ const EditMember = () => {
           mobileNumber: response.data.user.mobileNumber || "",
           country: response.data.user.country || "",
           role: response.data.user.role || "User",
-          active: response.data.user.active ?? true,
-          emailVerified: response.data.user.emailVerified ?? false,
+          status: (response.data.user.status || "Active") as "Active" | "Pending" | "Inactive" | "Terminated" | "Suspended" | "Deleted",
           kycVerified: response.data.user.kycVerified ?? false
         });
       } catch (error: any) {
@@ -237,22 +235,22 @@ const EditMember = () => {
           {/* Account Status */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Account Status</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="flex items-center space-x-2">
-                <Switch 
-                  id="active"
-                  checked={formData.active}
-                  onCheckedChange={(checked) => handleInputChange("active", checked)}
-                />
-                <Label htmlFor="active">Account Active</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch 
-                  id="emailVerified"
-                  checked={formData.emailVerified}
-                  onCheckedChange={(checked) => handleInputChange("emailVerified", checked)}
-                />
-                <Label htmlFor="emailVerified">Email Verified</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="status">Account Status</Label>
+                <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background border z-50">
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                    <SelectItem value="Terminated">Terminated</SelectItem>
+                    <SelectItem value="Suspended">Suspended</SelectItem>
+                    <SelectItem value="Deleted">Deleted</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex items-center space-x-2">
                 <Switch 

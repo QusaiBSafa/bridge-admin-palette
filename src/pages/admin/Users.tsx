@@ -13,8 +13,10 @@ import { Users as UsersIcon, Search, Edit, Trash2, Filter, Loader2 } from "lucid
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { usersApi, User } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 const Users = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   
@@ -235,7 +237,11 @@ const Users = () => {
                 </TableHeader>
                 <TableBody>
                   {users && users.length > 0 ? users.map((user) => (
-                    <TableRow key={user.id}>
+                    <TableRow 
+                      key={user.id} 
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/admin/users/${user.id}`)}
+                    >
                       <TableCell className="font-medium">
                         {user.firstName} {user.lastName}
                       </TableCell>
@@ -272,7 +278,10 @@ const Users = () => {
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleOpenEditModal(user)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEditModal(user);
+                            }}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -280,7 +289,10 @@ const Users = () => {
                             variant="ghost" 
                             size="sm" 
                             className="text-destructive"
-                            onClick={() => handleDeleteUser(user.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteUser(user.id);
+                            }}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -29,6 +30,7 @@ const Users = () => {
   const [totalUsers, setTotalUsers] = useState(0);
   const limit = 10;
   const { toast } = useToast();
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
   // Edit modal state
   const [editEmailVerified, setEditEmailVerified] = useState(false);
@@ -132,21 +134,18 @@ const Users = () => {
     }
   };
 
-  const handleDeleteUser = async (userId: number) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this member? This will change their status to 'Deleted' and cannot be easily undone."
-    );
-    
-    if (!confirmed) return;
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
     
     try {
-      await usersApi.delete(userId);
+      await usersApi.delete(userToDelete.id);
       toast({
         title: "Success",
         description: "Member status updated to Deleted",
       });
       // Refresh the user list instead of removing from state
       fetchUsers();
+      setUserToDelete(null);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -154,6 +153,10 @@ const Users = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const openDeleteDialog = (user: User) => {
+    setUserToDelete(user);
   };
 
   const getRoleBadgeColor = (role: string) => {
@@ -309,7 +312,7 @@ const Users = () => {
                             className="text-destructive"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleDeleteUser(user.id);
+                              openDeleteDialog(user);
                             }}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -543,6 +546,24 @@ const Users = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Member</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {userToDelete?.firstName} {userToDelete?.lastName}? This will change their status to "Deleted" and cannot be easily undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteUser} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -265,7 +265,7 @@ const EventDetail = () => {
                   <div className="flex items-center gap-2 text-sm">
                     <Users className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">Registered:</span>
-                    <span>{event.registeredCount || registrations?.length || 0} users</span>
+                    <span>{event.registeredCount || registrations?.length || 0} members</span>
                   </div>
 
                   {event.meetingLink && (
@@ -413,7 +413,7 @@ const EventDetail = () => {
                   <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-medium mb-2">No Registrations Yet</h3>
                   <p className="text-muted-foreground">
-                    No users have registered for this event yet.
+                    No members have registered for this event yet.
                   </p>
                 </div>
               )}

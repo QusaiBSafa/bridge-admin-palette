@@ -143,6 +143,12 @@ export interface User {
   emailVerified: boolean;
   kycVerified: boolean;
   referralCode?: string;
+  referredBy?: number;
+  referrer?: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  };
   createdAt: string;
   updatedAt: string;
 }

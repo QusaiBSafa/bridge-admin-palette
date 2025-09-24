@@ -239,11 +239,43 @@ const MemberDetail = () => {
           {/* Referral Information */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Referral Information</h3>
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">Referral Code</div>
-              <code className="bg-muted px-3 py-2 rounded text-sm font-mono block w-fit">
-                {member.referralCode || "—"}
-              </code>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <div className="text-sm text-muted-foreground">Referral Code</div>
+                <code className="bg-muted px-3 py-2 rounded text-sm font-mono block w-fit">
+                  {member.referralCode || "—"}
+                </code>
+              </div>
+              {member.referrer && (
+                <div className="space-y-2">
+                  <div className="text-sm text-muted-foreground">Referred By</div>
+                  <div className="flex items-center gap-2">
+                    <div className="bg-primary/10 p-2 rounded-full">
+                      <User className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">
+                        {member.referrer.firstName} {member.referrer.lastName}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Member ID: {member.referrer.id}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {!member.referrer && member.referredBy && (
+                <div className="space-y-2">
+                  <div className="text-sm text-muted-foreground">Referred By</div>
+                  <p className="text-muted-foreground">User ID: {member.referredBy}</p>
+                </div>
+              )}
+              {!member.referrer && !member.referredBy && (
+                <div className="space-y-2">
+                  <div className="text-sm text-muted-foreground">Referred By</div>
+                  <p className="text-muted-foreground">Direct signup (no referrer)</p>
+                </div>
+              )}
             </div>
           </div>
 

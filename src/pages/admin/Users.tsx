@@ -178,18 +178,6 @@ const Users = () => {
     }
   };
 
-  const getStatusRowColor = (status: string) => {
-    switch (status) {
-      case "Active": return "bg-green-50 hover:bg-green-100";
-      case "Pending": return "bg-yellow-50 hover:bg-yellow-100";
-      case "Inactive": return "bg-gray-50 hover:bg-gray-100";
-      case "Terminated": return "bg-red-50 hover:bg-red-100";
-      case "Suspended": return "bg-orange-50 hover:bg-orange-100";
-      case "Deleted": return "bg-red-100 hover:bg-red-150";
-      default: return "bg-gray-50 hover:bg-gray-100";
-    }
-  };
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -230,13 +218,13 @@ const Users = () => {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Pending">Pending</SelectItem>
-                <SelectItem value="Inactive">Inactive</SelectItem>
-                <SelectItem value="Terminated">Terminated</SelectItem>
-                <SelectItem value="Suspended">Suspended</SelectItem>
-                <SelectItem value="Deleted">Deleted</SelectItem>
+                <SelectItem value="all" className="bg-white">All Statuses</SelectItem>
+                <SelectItem value="Active" className="bg-green-100 text-green-800">Active</SelectItem>
+                <SelectItem value="Pending" className="bg-yellow-100 text-yellow-800">Pending</SelectItem>
+                <SelectItem value="Inactive" className="bg-gray-100 text-gray-800">Inactive</SelectItem>
+                <SelectItem value="Terminated" className="bg-red-100 text-red-800">Terminated</SelectItem>
+                <SelectItem value="Suspended" className="bg-orange-100 text-orange-800">Suspended</SelectItem>
+                <SelectItem value="Deleted" className="bg-red-200 text-red-900">Deleted</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -274,7 +262,7 @@ const Users = () => {
                   {users && users.length > 0 ? users.map((user) => (
                     <TableRow 
                       key={user.id} 
-                      className={`cursor-pointer transition-colors ${getStatusRowColor(user.status || (user.active ? "Active" : "Inactive"))}`}
+                      className="cursor-pointer hover:bg-muted/50"
                       onClick={() => navigate(`/admin/users/${user.id}`)}
                     >
                       <TableCell className="font-medium">

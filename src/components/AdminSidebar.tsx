@@ -28,7 +28,7 @@ import {
 
 const sidebarItems = [
   { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
-  { title: "Users", url: "/admin/users", icon: Users },
+  { title: "Members", url: "/admin/users", icon: Users },
   { title: "News", url: "/admin/news", icon: Newspaper },
   { title: "Posts", url: "/admin/posts", icon: FileText },
   { title: "Sessions", url: "/admin/sessions", icon: Shield },

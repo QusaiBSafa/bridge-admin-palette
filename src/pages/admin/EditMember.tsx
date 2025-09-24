@@ -252,13 +252,16 @@ const EditMember = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-center space-x-2">
-                <Switch 
-                  id="kycVerified"
-                  checked={formData.kycVerified}
-                  onCheckedChange={(checked) => handleInputChange("kycVerified", checked)}
-                />
-                <Label htmlFor="kycVerified">KYC Verified</Label>
+              <div className="space-y-2">
+                <Label htmlFor="kycVerified">KYC Verification</Label>
+                <div className="flex items-center space-x-2">
+                  <Switch 
+                    id="kycVerified"
+                    checked={formData.kycVerified}
+                    onCheckedChange={(checked) => handleInputChange("kycVerified", checked)}
+                  />
+                  <Label htmlFor="kycVerified" className="text-sm font-normal">KYC Verified</Label>
+                </div>
               </div>
             </div>
           </div>

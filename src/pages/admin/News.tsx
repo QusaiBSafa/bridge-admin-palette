@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import { Newspaper, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Newspaper, Plus, Search, Edit, Trash2, Send, Loader2 } from "lucide-react";
 import { newsApi, News as NewsType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,6 +23,7 @@ const News = () => {
   const [totalNews, setTotalNews] = useState(0);
   const limit = 10;
   const { toast } = useToast();
+  const [newsToDelete, setNewsToDelete] = useState<NewsType | null>(null);
 
   // Fetch news
   const fetchNews = async () => {
@@ -97,14 +99,17 @@ const News = () => {
     }
   };
 
-  const handleDeleteNews = async (id: number) => {
+  const handleDeleteNews = async () => {
+    if (!newsToDelete) return;
+    
     try {
-      await newsApi.delete(id);
+      await newsApi.delete(newsToDelete.id);
       toast({
         title: "Success",
         description: "News article deleted successfully",
       });
       fetchNews();
+      setNewsToDelete(null);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -112,6 +117,10 @@ const News = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const openDeleteDialog = (newsItem: NewsType) => {
+    setNewsToDelete(newsItem);
   };
 
   const getStatusBadgeColor = (status: string) => {
@@ -207,7 +216,11 @@ const News = () => {
                 </TableHeader>
                 <TableBody>
                   {news && news.length > 0 ? news.map((newsItem) => (
-                    <TableRow key={newsItem.id}>
+                    <TableRow 
+                      key={newsItem.id}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/admin/news/${newsItem.id}`)}
+                    >
                       <TableCell>
                         <div className="max-w-xs">
                           <p className="font-medium truncate">{newsItem.title}</p>
@@ -226,13 +239,13 @@ const News = () => {
                       <TableCell>{formatDate(newsItem.publishedAt)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => navigate(`/admin/news/edit/${newsItem.id}`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/admin/news/edit/${newsItem.id}`);
+                            }}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -241,7 +254,10 @@ const News = () => {
                               variant="ghost" 
                               size="sm" 
                               className="text-green-600"
-                              onClick={() => handlePublishNews(newsItem.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePublishNews(newsItem.id);
+                              }}
                             >
                               <Send className="h-4 w-4" />
                             </Button>
@@ -250,7 +266,10 @@ const News = () => {
                             variant="ghost" 
                             size="sm" 
                             className="text-destructive"
-                            onClick={() => handleDeleteNews(newsItem.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDeleteDialog(newsItem);
+                            }}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -349,6 +368,24 @@ const News = () => {
           </Pagination>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!newsToDelete} onOpenChange={() => setNewsToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete News Article</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{newsToDelete?.title}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteNews} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </div>
   );

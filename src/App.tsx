@@ -27,6 +27,8 @@ import EditEvent from "./pages/admin/EditEvent";
 import EventDetail from "./pages/admin/EventDetail";
 import MemberDetail from "./pages/admin/MemberDetail";
 import EditMember from "./pages/admin/EditMember";
+import NewsDetail from "./pages/admin/NewsDetail";
+import PostDetail from "./pages/admin/PostDetail";
 
 const queryClient = new QueryClient();
 
@@ -132,6 +134,16 @@ const App = () => (
           <Route path="/admin/users/edit/:id" element={
             <ProtectedRoute>
               <AdminLayout><EditMember /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/news/:id" element={
+            <ProtectedRoute>
+              <AdminLayout><NewsDetail /></AdminLayout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/posts/:id" element={
+            <ProtectedRoute>
+              <AdminLayout><PostDetail /></AdminLayout>
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

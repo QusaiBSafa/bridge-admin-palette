@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import { FileText, Plus, Search, Edit, Trash2, Eye, Send, Loader2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { FileText, Plus, Search, Edit, Trash2, Send, Loader2 } from "lucide-react";
 import { postsApi, Post as PostType } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,6 +23,7 @@ const Posts = () => {
   const [totalPosts, setTotalPosts] = useState(0);
   const limit = 10;
   const { toast } = useToast();
+  const [postToDelete, setPostToDelete] = useState<PostType | null>(null);
 
   // Fetch posts
   const fetchPosts = async () => {
@@ -97,14 +99,17 @@ const Posts = () => {
     }
   };
 
-  const handleDeletePost = async (id: number) => {
+  const handleDeletePost = async () => {
+    if (!postToDelete) return;
+    
     try {
-      await postsApi.delete(id);
+      await postsApi.delete(postToDelete.id);
       toast({
         title: "Success",
         description: "Post deleted successfully",
       });
       fetchPosts();
+      setPostToDelete(null);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -112,6 +117,10 @@ const Posts = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const openDeleteDialog = (post: PostType) => {
+    setPostToDelete(post);
   };
 
   const getStatusBadgeColor = (status: string) => {
@@ -207,7 +216,11 @@ const Posts = () => {
                 </TableHeader>
                 <TableBody>
                   {posts && posts.length > 0 ? posts.map((post) => (
-                    <TableRow key={post.id}>
+                    <TableRow 
+                      key={post.id}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/admin/posts/${post.id}`)}
+                    >
                       <TableCell>
                         <div className="max-w-xs">
                           <p className="font-medium truncate">{post.title}</p>
@@ -226,13 +239,13 @@ const Posts = () => {
                       <TableCell>{formatDate(post.publishedAt)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => navigate(`/admin/posts/edit/${post.id}`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/admin/posts/edit/${post.id}`);
+                            }}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -241,7 +254,10 @@ const Posts = () => {
                               variant="ghost" 
                               size="sm" 
                               className="text-green-600"
-                              onClick={() => handlePublishPost(post.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePublishPost(post.id);
+                              }}
                             >
                               <Send className="h-4 w-4" />
                             </Button>
@@ -250,7 +266,10 @@ const Posts = () => {
                             variant="ghost" 
                             size="sm" 
                             className="text-destructive"
-                            onClick={() => handleDeletePost(post.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDeleteDialog(post);
+                            }}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -349,6 +368,24 @@ const Posts = () => {
           </Pagination>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!postToDelete} onOpenChange={() => setPostToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Post</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{postToDelete?.title}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeletePost} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </div>
   );

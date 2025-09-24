@@ -133,6 +133,12 @@ const Users = () => {
   };
 
   const handleDeleteUser = async (userId: number) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this member? This will change their status to 'Deleted' and cannot be easily undone."
+    );
+    
+    if (!confirmed) return;
+    
     try {
       await usersApi.delete(userId);
       toast({

@@ -6,11 +6,8 @@ import {
   Plus, 
   Search, 
   Filter, 
-  Eye, 
   Edit, 
-  Trash2, 
   Users, 
-  MoreVertical,
   Loader2
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,23 +18,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu";
-import { 
-  AlertDialog, 
-  AlertDialogAction, 
-  AlertDialogCancel, 
-  AlertDialogContent, 
-  AlertDialogDescription, 
-  AlertDialogFooter, 
-  AlertDialogHeader, 
-  AlertDialogTitle, 
-  AlertDialogTrigger 
-} from "@/components/ui/alert-dialog";
 import { eventsApi, Event } from "@/lib/api";
 
 const Events = () => {
@@ -81,31 +61,8 @@ const Events = () => {
     fetchEvents();
   }, [pagination.page, searchTerm, statusFilter, categoryFilter]);
 
-  const handleDelete = async (eventId: number) => {
-    try {
-      await eventsApi.delete(eventId);
-      toast.success("Event deleted successfully");
-      fetchEvents();
-    } catch (error) {
-      console.error("Error deleting event:", error);
-      toast.error("Failed to delete event");
-    }
-  };
-
-  const handleToggleStatus = async (event: Event) => {
-    try {
-      if (event.status === "published") {
-        await eventsApi.unpublish(event.id);
-        toast.success("Event unpublished");
-      } else {
-        await eventsApi.publish(event.id);
-        toast.success("Event published");
-      }
-      fetchEvents();
-    } catch (error) {
-      console.error("Error toggling event status:", error);
-      toast.error("Failed to update event status");
-    }
+  const handleRowClick = (eventId: number) => {
+    navigate(`/admin/events/${eventId}`);
   };
 
   const getStatusBadge = (status: string) => {
@@ -208,7 +165,11 @@ const Events = () => {
                 </TableHeader>
                 <TableBody>
                   {events.map((event) => (
-                    <TableRow key={event.id}>
+                    <TableRow 
+                      key={event.id} 
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleRowClick(event.id)}
+                    >
                       <TableCell>
                         <div className="space-y-1">
                           <div className="font-medium">{event.title}</div>
@@ -230,54 +191,17 @@ const Events = () => {
                       </TableCell>
                       <TableCell>{format(new Date(event.createdAt), "PPP")}</TableCell>
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => navigate(`/admin/events/${event.id}`)}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/admin/events/edit/${event.id}`)}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleStatus(event)}>
-                              {event.status === "published" ? "Unpublish" : "Publish"}
-                            </DropdownMenuItem>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <DropdownMenuItem 
-                                  onSelect={(e) => e.preventDefault()}
-                                  className="text-destructive focus:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Event</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Are you sure you want to delete "{event.title}"? This action cannot be undone.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction 
-                                    onClick={() => handleDelete(event.id)}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  >
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/admin/events/edit/${event.id}`);
+                          }}
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -206,6 +206,7 @@ export interface Event {
   tags: string[];
   eventDate: string;
   meetingLink?: string;
+  coverImages?: string[];
   status: "draft" | "published" | "archived";
   registeredCount?: number;
   publishedAt?: string;

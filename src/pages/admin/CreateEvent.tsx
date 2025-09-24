@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ModernEditor } from "@/components/ui/modern-editor";
+import { CoverImagesUpload } from "@/components/ui/cover-images-upload";
 import { eventsApi, Event } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,7 @@ const eventSchema = z.object({
   eventDate: z.date({ required_error: "Event date is required" }),
   meetingLink: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   status: z.enum(["draft", "published", "archived"]),
+  coverImages: z.array(z.string()).optional(),
 });
 
 type EventFormData = z.infer<typeof eventSchema>;
@@ -35,6 +37,7 @@ type EventFormData = z.infer<typeof eventSchema>;
 const CreateEvent = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [coverImages, setCoverImages] = useState<string[]>([]);
 
   const form = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
@@ -46,6 +49,7 @@ const CreateEvent = () => {
       tags: "",
       meetingLink: "",
       status: "draft",
+      coverImages: [],
     },
   });
 
@@ -61,6 +65,7 @@ const CreateEvent = () => {
         eventDate: data.eventDate.toISOString(),
         meetingLink: data.meetingLink || undefined,
         status: data.status as 'draft' | 'published' | 'archived',
+        coverImages: coverImages.length > 0 ? coverImages : undefined,
       };
 
       await eventsApi.create(eventData);
@@ -146,12 +151,22 @@ const CreateEvent = () => {
                           />
                         </FormControl>
                         <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            </div>
+                  </FormItem>
+                )}
+              />
+
+              <div className="space-y-2">
+                <FormLabel>Cover Images</FormLabel>
+                <CoverImagesUpload
+                  images={coverImages}
+                  onChange={setCoverImages}
+                  disabled={isLoading}
+                  maxImages={5}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
             {/* Sidebar */}
             <div className="space-y-6">

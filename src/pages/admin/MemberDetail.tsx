@@ -35,7 +35,7 @@ const MemberDetail = () => {
       setIsLoading(true);
       try {
         const response = await usersApi.getById(parseInt(id));
-        setMember(response);
+        setMember(response.data.user);
       } catch (error: any) {
         console.error("Failed to fetch member:", error);
         toast({

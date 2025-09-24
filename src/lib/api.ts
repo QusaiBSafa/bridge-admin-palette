@@ -278,7 +278,13 @@ export const usersApi = {
   }> =>
     apiClient.get(`/admin/users${params ? `?${new URLSearchParams(params as any).toString()}` : ""}`),
   
-  getById: (id: number): Promise<User> =>
+  getById: (id: number): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      user: User;
+    };
+  }> =>
     apiClient.get(`/admin/users/${id}`),
   
   create: (userData: Partial<User>): Promise<User> =>

@@ -44,17 +44,17 @@ const EditMember = () => {
       setIsLoading(true);
       try {
         const response = await usersApi.getById(parseInt(id));
-        setMember(response);
+        setMember(response.data.user);
         setFormData({
-          firstName: response.firstName || "",
-          lastName: response.lastName || "",
-          email: response.email || "",
-          mobileNumber: response.mobileNumber || "",
-          country: response.country || "",
-          role: response.role || "User",
-          active: response.active ?? true,
-          emailVerified: response.emailVerified ?? false,
-          kycVerified: response.kycVerified ?? false
+          firstName: response.data.user.firstName || "",
+          lastName: response.data.user.lastName || "",
+          email: response.data.user.email || "",
+          mobileNumber: response.data.user.mobileNumber || "",
+          country: response.data.user.country || "",
+          role: response.data.user.role || "User",
+          active: response.data.user.active ?? true,
+          emailVerified: response.data.user.emailVerified ?? false,
+          kycVerified: response.data.user.kycVerified ?? false
         });
       } catch (error: any) {
         console.error("Failed to fetch member:", error);
